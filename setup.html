@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>Setup — Alfred</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060608;
+  --surface: #0c0c10;
+  --surface-2: #111118;
+  --border: #1a1a24;
+  --border-hover: #2a2a3a;
+  --text: #c8ccd4;
+  --text-dim: #555566;
+  --text-muted: #3a3a4a;
+  --accent: #00d4aa;
+  --accent-dim: #00d4aa30;
+  --accent-glow: #00d4aa18;
+  --red: #fb7185;
+  --green: #22c55e;
+  --yellow: #fbbf24;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'DM Sans', -apple-system, sans-serif;
+  --display: 'Space Grotesk', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; left: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(0,212,170,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.setup-container {
+  width: 520px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Progress bar */
+.progress-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 32px;
+}
+.progress-step {
+  flex: 1;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  transition: background 0.3s;
+}
+.progress-step.done { background: var(--accent); }
+.progress-step.active { background: var(--accent); opacity: 0.5; }
+
+/* Card */
+.setup-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 40px 36px;
+  transition: all 0.3s;
+}
+
+.step-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.step-title {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 700;
+  color: #e5e5e5;
+  margin-bottom: 6px;
+}
+
+.step-desc {
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+
+/* Form elements */
+.field {
+  margin-bottom: 18px;
+}
+
+.field-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.field-label .required {
+  color: var(--accent);
+  font-size: 9px;
+}
+
+.field-label .optional {
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.field-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.field-hint a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.field-hint a:hover { text-decoration: underline; }
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+select,
+textarea {
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  outline: none;
+  transition: all 0.15s;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+input::placeholder, textarea::placeholder { color: var(--text-muted); }
+
+select {
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%23555566'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+select option { background: var(--bg); color: var(--text); }
+
+textarea { resize: vertical; min-height: 80px; }
+
+/* Toggle/checkbox row */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.toggle-row:hover { border-color: var(--border-hover); }
+.toggle-row.checked { border-color: var(--accent); background: var(--accent-glow); }
+.toggle-row .toggle-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.toggle-row .toggle-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+.toggle-check {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border);
+  border-radius: 5px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.toggle-row.checked .toggle-check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.toggle-row.checked .toggle-check::after {
+  content: '';
+  width: 6px;
+  height: 10px;
+  border: solid #060608;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-top: -2px;
+}
+
+/* Buttons */
+.btn-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 28px;
+}
+
+.btn-back {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px 0;
+  transition: color 0.15s;
+}
+.btn-back:hover { color: var(--text); }
+
+.btn-next {
+  padding: 11px 28px;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  color: #060608;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-next:hover {
+  background: #00eabb;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(0,212,170,0.3);
+}
+.btn-next:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-skip {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 20px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-skip:hover { border-color: var(--border-hover); color: var(--text-dim); }
+
+/* Step visibility */
+.step { display: none; }
+.step.active { display: block; }
+
+/* Status indicator */
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+.status-dot.ok { background: var(--green); }
+.status-dot.pending { background: var(--yellow); }
+.status-dot.missing { background: var(--text-muted); }
+
+/* Completion animation */
+@keyframes checkmark {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+.complete-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  border: 2px solid var(--accent);
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: checkmark 0.4s ease;
+}
+.complete-icon svg { width: 40px; height: 40px; fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="setup-container">
+  <div class="progress-bar" id="progress-bar"></div>
+  <div class="setup-card" id="setup-card">
+
+    <!-- STEP 0: Welcome -->
+    <div class="step active" id="step-0">
+      <div class="step-label">Welcome</div>
+      <div class="step-title">Meet Alfred</div>
+      <div class="step-desc">
+        Your AI-powered executive assistant. Alfred manages your calendar, emails, tasks, finances, and creative work through a team of specialized agents.
+        <br><br>
+        Let's get you set up in about 2 minutes. You'll need a few API keys — we'll walk you through each one.
+      </div>
+      <div class="btn-row">
+        <div></div>
+        <button class="btn-next" onclick="goTo(1)">Let's go</button>
+      </div>
+    </div>
+
+    <!-- STEP 1: About You -->
+    <div class="step" id="step-1">
+      <div class="step-label">Step 1 of 6</div>
+      <div class="step-title">About You</div>
+      <div class="step-desc">Alfred needs to know who you are to personalize everything.</div>
+
+      <div class="field">
+        <div class="field-label">Your name <span class="required">required</span></div>
+        <input type="text" id="user_name" placeholder="e.g. Alex">
+      </div>
+
+      <div class="field">
+        <div class="field-label">Your business / role</div>
+        <input type="text" id="user_role" placeholder="e.g. Marketing agency owner, Freelance designer">
+      </div>
+
+      <div class="field">
+        <div class="field-label">Timezone</div>
+        <select id="timezone">
+          <option value="Europe/London">Europe/London (GMT)</option>
+          <option value="Europe/Paris">Europe/Paris (CET)</option>
+          <option value="Europe/Sofia">Europe/Sofia (EET)</option>
+          <option value="Europe/Istanbul">Europe/Istanbul</option>
+          <option value="US/Eastern" selected>US/Eastern (EST)</option>
+          <option value="US/Central">US/Central (CST)</option>
+          <option value="US/Mountain">US/Mountain (MST)</option>
+          <option value="US/Pacific">US/Pacific (PST)</option>
+          <option value="Asia/Dubai">Asia/Dubai (GST)</option>
+          <option value="Asia/Singapore">Asia/Singapore (SGT)</option>
+          <option value="Asia/Tokyo">Asia/Tokyo (JST)</option>
+          <option value="Australia/Sydney">Australia/Sydney (AEST)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="field-label">What should Alfred help you with? <span class="optional">optional</span></div>
+        <textarea id="user_goals" placeholder="e.g. Managing my calendar, tracking leads, writing ad copy, organizing finances..."></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-back" onclick="goTo(0)">back</button>
+        <button class="btn-next" onclick="goTo(2)">Continue</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: AI Brain -->
+    <div class="step" id="step-2">
+      <div class="step-label">Step 2 of 6</div>
+      <div class="step-title">AI Brain</div>
+      <div class="step-desc">Alfred uses Claude (Anthropic) as his brain. This is the only required API key.</div>
+
+      <div class="field">
+        <div class="field-label">Anthropic API Key <span class="required">required</span></div>
+        <input type="password" id="anthropic_api_key" placeholder="sk-ant-...">
+        <div class="field-hint">Get yours at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Fast model <span class="optional">for everyday tasks</span></div>
+        <select id="model_fast">
+          <option value="claude-sonnet-4-20250514">Claude Sonnet 4 (recommended)</option>
+          <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (cheaper, faster)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Deep thinking model <span class="optional">for strategy</span></div>
+        <select id="model_deep">
+          <option value="claude-opus-4-20250514">Claude Opus 4 (recommended)</option>
+          <option value="claude-sonnet-4-20250514">Claude Sonnet 4 (cheaper)</option>
+        </select>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-back" onclick="goTo(1)">back</button>
+        <button class="btn-next" onclick="goTo(3)">Continue</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Communication -->
+    <div class="step" id="step-3">
+      <div class="step-label">Step 3 of 6</div>
+      <div class="step-title">Communication</div>
+      <div class="step-desc">Connect Telegram so Alfred can message you directly. Skip if you only want the dashboard.</div>
+
+      <div class="field">
+        <div class="field-label">Telegram Bot Token <span class="optional">optional</span></div>
+        <input type="password" id="telegram_bot_token" placeholder="123456:ABC-DEF...">
+        <div class="field-hint">Create a bot via <a href="https://t.me/BotFather" target="_blank">@BotFather</a> on Telegram</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Your Telegram Chat ID <span class="optional">optional</span></div>
+        <input type="text" id="telegram_chat_id" placeholder="e.g. 123456789">
+        <div class="field-hint">Get it by messaging <a href="https://t.me/userinfobot" target="_blank">@userinfobot</a></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-back" onclick="goTo(2)">back</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn-skip" onclick="goTo(4)">Skip</button>
+          <button class="btn-next" onclick="goTo(4)">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4: Google Services -->
+    <div class="step" id="step-4">
+      <div class="step-label">Step 4 of 6</div>
+      <div class="step-title">Google Services</div>
+      <div class="step-desc">Connect Gmail, Calendar, and Drive. Alfred will monitor your inbox, manage your schedule, and organize files.</div>
+
+      <div class="toggle-row" onclick="toggleService(this, 'google')" id="toggle-google">
+        <div>
+          <div class="toggle-label">Google (Gmail, Calendar, Drive)</div>
+          <div class="toggle-sub">Requires a credentials.json from Google Cloud Console</div>
+        </div>
+        <div class="toggle-check"></div>
+      </div>
+
+      <div id="google-fields" style="display:none;margin-top:14px">
+        <div class="field">
+          <div class="field-hint" style="margin-bottom:12px;line-height:1.7">
+            1. Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console</a><br>
+            2. Create an OAuth 2.0 Client ID (Desktop app)<br>
+            3. Download the JSON and place it as <code style="background:var(--bg);padding:2px 6px;border-radius:4px">credentials.json</code> in the Alfred folder<br>
+            4. Alfred will open a browser window on first run for you to authorize
+          </div>
+        </div>
+        <div class="toggle-row checked" style="opacity:0.6;cursor:default">
+          <div>
+            <div class="toggle-label" style="font-size:12px">Gmail — inbox monitoring, sending emails</div>
+          </div>
+          <div class="toggle-check"></div>
+        </div>
+        <div class="toggle-row checked" style="opacity:0.6;cursor:default">
+          <div>
+            <div class="toggle-label" style="font-size:12px">Calendar — schedule management, meeting alerts</div>
+          </div>
+          <div class="toggle-check"></div>
+        </div>
+        <div class="toggle-row checked" style="opacity:0.6;cursor:default">
+          <div>
+            <div class="toggle-label" style="font-size:12px">Drive — file organization, video storage</div>
+          </div>
+          <div class="toggle-check"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-back" onclick="goTo(3)">back</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn-skip" onclick="goTo(5)">Skip</button>
+          <button class="btn-next" onclick="goTo(5)">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 5: Extra Integrations -->
+    <div class="step" id="step-5">
+      <div class="step-label">Step 5 of 6</div>
+      <div class="step-title">Extra Integrations</div>
+      <div class="step-desc">Connect the tools your business uses. All optional — you can add these later.</div>
+
+      <div class="toggle-row" onclick="toggleService(this, 'openai')">
+        <div>
+          <div class="toggle-label">OpenAI</div>
+          <div class="toggle-sub">Whisper transcription fallback</div>
+        </div>
+        <div class="toggle-check"></div>
+      </div>
+      <div id="openai-fields" style="display:none;padding:0 0 8px">
+        <div class="field" style="margin-top:10px">
+          <input type="password" id="openai_api_key" placeholder="sk-...">
+          <div class="field-hint"><a href="https://platform.openai.com/api-keys" target="_blank">Get API key</a></div>
+        </div>
+      </div>
+
+      <div class="toggle-row" onclick="toggleService(this, 'groq')">
+        <div>
+          <div class="toggle-label">Groq</div>
+          <div class="toggle-sub">Fast Whisper transcription (free tier)</div>
+        </div>
+        <div class="toggle-check"></div>
+      </div>
+      <div id="groq-fields" style="display:none;padding:0 0 8px">
+        <div class="field" style="margin-top:10px">
+          <input type="password" id="groq_api_key" placeholder="gsk_...">
+          <div class="field-hint"><a href="https://console.groq.com/keys" target="_blank">Get API key</a></div>
+        </div>
+      </div>
+
+      <div class="toggle-row" onclick="toggleService(this, 'notion')">
+        <div>
+          <div class="toggle-label">Notion</div>
+          <div class="toggle-sub">P&L reports, databases</div>
+        </div>
+        <div class="toggle-check"></div>
+      </div>
+      <div id="notion-fields" style="display:none;padding:0 0 8px">
+        <div class="field" style="margin-top:10px">
+          <input type="password" id="notion_api_key" placeholder="secret_...">
+          <div class="field-hint"><a href="https://www.notion.so/my-integrations" target="_blank">Create integration</a></div>
+        </div>
+      </div>
+
+      <div class="toggle-row" onclick="toggleService(this, 'ghl')">
+        <div>
+          <div class="toggle-label">Go High Level (CRM)</div>
+          <div class="toggle-sub">Lead management, pipelines, outreach</div>
+        </div>
+        <div class="toggle-check"></div>
+      </div>
+      <div id="ghl-fields" style="display:none;padding:0 0 8px">
+        <div class="field" style="margin-top:10px">
+          <input type="password" id="ghl_api_key" placeholder="pit-...">
+        </div>
+      </div>
+
+      <div class="toggle-row" onclick="toggleService(this, 'shopify')">
+        <div>
+          <div class="toggle-label">Shopify</div>
+          <div class="toggle-sub">Orders, inventory, revenue tracking</div>
+        </div>
+        <div class="toggle-check"></div>
+      </div>
+      <div id="shopify-fields" style="display:none;padding:0 0 8px">
+        <div class="field" style="margin-top:10px">
+          <input type="text" id="shopify_store" placeholder="your-store.myshopify.com">
+          <div class="field-label" style="margin-top:10px">Admin API Access Token</div>
+          <input type="password" id="shopify_api_key" placeholder="shpat_...">
+          <div class="field-hint"><a href="https://admin.shopify.com/store/YOUR_STORE/settings/apps/development" target="_blank">Create a custom app</a></div>
+        </div>
+      </div>
+
+      <div class="toggle-row" onclick="toggleService(this, 'triplewhale')">
+        <div>
+          <div class="toggle-label">Triple Whale</div>
+          <div class="toggle-sub">Ecommerce analytics, ROAS, attribution</div>
+        </div>
+        <div class="toggle-check"></div>
+      </div>
+      <div id="triplewhale-fields" style="display:none;padding:0 0 8px">
+        <div class="field" style="margin-top:10px">
+          <input type="password" id="triplewhale_api_key" placeholder="API key...">
+          <div class="field-hint"><a href="https://app.triplewhale.com/settings/integrations" target="_blank">Triple Whale Settings</a></div>
+        </div>
+      </div>
+
+      <div class="toggle-row" onclick="toggleService(this, 'slack')">
+        <div>
+          <div class="toggle-label">Slack</div>
+          <div class="toggle-sub">Team notifications, channel monitoring</div>
+        </div>
+        <div class="toggle-check"></div>
+      </div>
+      <div id="slack-fields" style="display:none;padding:0 0 8px">
+        <div class="field" style="margin-top:10px">
+          <input type="password" id="slack_bot_token" placeholder="xoxb-...">
+          <div class="field-hint"><a href="https://api.slack.com/apps" target="_blank">Create a Slack app</a></div>
+        </div>
+      </div>
+
+      <div class="toggle-row" onclick="toggleService(this, 'discord')">
+        <div>
+          <div class="toggle-label">Discord</div>
+          <div class="toggle-sub">Server notifications, bot commands</div>
+        </div>
+        <div class="toggle-check"></div>
+      </div>
+      <div id="discord-fields" style="display:none;padding:0 0 8px">
+        <div class="field" style="margin-top:10px">
+          <input type="password" id="discord_bot_token" placeholder="Bot token...">
+          <div class="field-hint"><a href="https://discord.com/developers/applications" target="_blank">Discord Developer Portal</a></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-back" onclick="goTo(4)">back</button>
+        <button class="btn-next" onclick="goTo(6)">Continue</button>
+      </div>
+    </div>
+
+    <!-- STEP 6: Dashboard Password -->
+    <div class="step" id="step-6">
+      <div class="step-label">Step 6 of 6</div>
+      <div class="step-title">Set Your Password</div>
+      <div class="step-desc">Protect your dashboard with an access code. You'll need this to log in.</div>
+
+      <div class="field">
+        <div class="field-label">Dashboard Password <span class="required">required</span></div>
+        <input type="password" id="dashboard_password" placeholder="Choose a password" value="changeme">
+        <div class="field-hint">Default is <code style="background:var(--bg);padding:2px 6px;border-radius:4px">changeme</code> — change it to something personal</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-back" onclick="goTo(5)">back</button>
+        <button class="btn-next" onclick="finishSetup()">Finish Setup</button>
+      </div>
+    </div>
+
+    <!-- STEP 7: Done -->
+    <div class="step" id="step-7">
+      <div class="step-label">Complete</div>
+      <div style="text-align:center">
+        <div class="complete-icon">
+          <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        </div>
+        <div class="step-title">Alfred is ready</div>
+        <div class="step-desc" style="margin-bottom:20px">
+          Your configuration has been saved. Alfred will restart with your settings.
+        </div>
+        <div id="setup-summary" style="text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:24px;font-family:var(--mono);font-size:11px;line-height:2;color:var(--text-dim)"></div>
+        <button class="btn-next" onclick="window.location='/'">Enter Alfred</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const TOTAL_STEPS = 7;
+let currentStep = 0;
+let enabledServices = new Set();
+
+function goTo(step) {
+  // Validate required fields
+  if (step > currentStep) {
+    if (currentStep === 1 && !document.getElementById('user_name').value.trim()) {
+      document.getElementById('user_name').focus();
+      document.getElementById('user_name').style.borderColor = 'var(--red)';
+      setTimeout(() => document.getElementById('user_name').style.borderColor = '', 1500);
+      return;
+    }
+    if (currentStep === 2 && !document.getElementById('anthropic_api_key').value.trim()) {
+      document.getElementById('anthropic_api_key').focus();
+      document.getElementById('anthropic_api_key').style.borderColor = 'var(--red)';
+      setTimeout(() => document.getElementById('anthropic_api_key').style.borderColor = '', 1500);
+      return;
+    }
+  }
+
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step-' + step).classList.add('active');
+  currentStep = step;
+  updateProgress();
+}
+
+function updateProgress() {
+  const bar = document.getElementById('progress-bar');
+  bar.innerHTML = '';
+  for (let i = 0; i <= TOTAL_STEPS; i++) {
+    const div = document.createElement('div');
+    div.className = 'progress-step';
+    if (i < currentStep) div.classList.add('done');
+    if (i === currentStep) div.classList.add('active');
+    bar.appendChild(div);
+  }
+}
+
+function toggleService(row, id) {
+  row.classList.toggle('checked');
+  const fields = document.getElementById(id + '-fields');
+  if (fields) {
+    fields.style.display = row.classList.contains('checked') ? 'block' : 'none';
+  }
+  if (row.classList.contains('checked')) {
+    enabledServices.add(id);
+  } else {
+    enabledServices.delete(id);
+  }
+}
+
+async function finishSetup() {
+  const config = {
+    // User
+    user_name: document.getElementById('user_name').value.trim(),
+    user_role: document.getElementById('user_role').value.trim(),
+    user_goals: document.getElementById('user_goals').value.trim(),
+    timezone: document.getElementById('timezone').value,
+
+    // AI
+    anthropic_api_key: document.getElementById('anthropic_api_key').value.trim(),
+    model_fast: document.getElementById('model_fast').value,
+    model_deep: document.getElementById('model_deep').value,
+
+    // Telegram
+    telegram_bot_token: document.getElementById('telegram_bot_token').value.trim(),
+    telegram_chat_id: document.getElementById('telegram_chat_id').value.trim(),
+
+    // Google
+    google_enabled: enabledServices.has('google'),
+
+    // Optional services
+    openai_api_key: document.getElementById('openai_api_key').value.trim(),
+    groq_api_key: document.getElementById('groq_api_key').value.trim(),
+    notion_api_key: document.getElementById('notion_api_key').value.trim(),
+    ghl_api_key: document.getElementById('ghl_api_key').value.trim(),
+    shopify_store: document.getElementById('shopify_store').value.trim(),
+    shopify_api_key: document.getElementById('shopify_api_key').value.trim(),
+    triplewhale_api_key: document.getElementById('triplewhale_api_key').value.trim(),
+    slack_bot_token: document.getElementById('slack_bot_token').value.trim(),
+    discord_bot_token: document.getElementById('discord_bot_token').value.trim(),
+
+    // Password
+    dashboard_password: document.getElementById('dashboard_password').value.trim() || 'changeme',
+  };
+
+  try {
+    const res = await fetch('/api/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config),
+    });
+
+    if (!res.ok) throw new Error('Setup failed');
+
+    // Show summary
+    const summary = document.getElementById('setup-summary');
+    const lines = [
+      `<span style="color:var(--green)">&#x2713;</span> User: ${esc(config.user_name)}`,
+      `<span style="color:var(--green)">&#x2713;</span> AI: Claude connected`,
+      config.telegram_bot_token ? `<span style="color:var(--green)">&#x2713;</span> Telegram: connected` : `<span style="color:var(--text-muted)">-</span> Telegram: skipped`,
+      config.google_enabled ? `<span style="color:var(--yellow)">!</span> Google: place credentials.json and restart` : `<span style="color:var(--text-muted)">-</span> Google: skipped`,
+      config.openai_api_key ? `<span style="color:var(--green)">&#x2713;</span> OpenAI: connected` : '',
+      config.groq_api_key ? `<span style="color:var(--green)">&#x2713;</span> Groq: connected` : '',
+      config.notion_api_key ? `<span style="color:var(--green)">&#x2713;</span> Notion: connected` : '',
+      config.ghl_api_key ? `<span style="color:var(--green)">&#x2713;</span> GHL CRM: connected` : '',
+      config.shopify_api_key ? `<span style="color:var(--green)">&#x2713;</span> Shopify: connected (${esc(config.shopify_store)})` : '',
+      config.triplewhale_api_key ? `<span style="color:var(--green)">&#x2713;</span> Triple Whale: connected` : '',
+      config.slack_bot_token ? `<span style="color:var(--green)">&#x2713;</span> Slack: connected` : '',
+      config.discord_bot_token ? `<span style="color:var(--green)">&#x2713;</span> Discord: connected` : '',
+    ].filter(Boolean);
+    summary.innerHTML = lines.join('<br>');
+
+    goTo(7);
+  } catch (err) {
+    alert('Setup failed: ' + err.message);
+  }
+}
+
+function esc(s) {
+  const el = document.createElement('span');
+  el.textContent = s;
+  return el.innerHTML;
+}
+
+updateProgress();
+</script>
+</body>
+</html>

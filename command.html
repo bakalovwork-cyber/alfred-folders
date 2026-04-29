@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>Command Center — Alfred</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060608;
+  --surface: #0c0c10;
+  --surface-2: #111118;
+  --border: #1a1a24;
+  --border-hover: #2a2a3a;
+  --text: #c8ccd4;
+  --text-dim: #555566;
+  --text-muted: #3a3a4a;
+  --accent: #00d4aa;
+  --accent-dim: #00d4aa30;
+  --accent-glow: #00d4aa18;
+  --red: #fb7185;
+  --red-dim: #fb718520;
+  --orange: #fb923c;
+  --orange-dim: #fb923c20;
+  --yellow: #fbbf24;
+  --yellow-dim: #fbbf2420;
+  --green: #22c55e;
+  --green-dim: #22c55e20;
+  --blue: #60a5fa;
+  --blue-dim: #60a5fa20;
+  --mono: 'JetBrains Mono', 'SF Mono', monospace;
+  --sans: 'DM Sans', -apple-system, sans-serif;
+  --display: 'Space Grotesk', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === AMBIENT BACKGROUND === */
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; left: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  animation: drift 20s ease-in-out infinite;
+}
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(100px, 50px); }
+  66% { transform: translate(-50px, 100px); }
+}
+
+/* === TOP BAR === */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(6,6,8,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topbar-left {
+  display: flex; align-items: center; gap: 16px;
+}
+.topbar-logo {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.topbar-sep {
+  width: 1px; height: 20px; background: var(--border);
+}
+.topbar-title {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+.topbar-right {
+  display: flex; align-items: center; gap: 12px;
+}
+.topbar-link {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
+  text-decoration: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+}
+.topbar-link:hover { color: var(--text); background: var(--surface-2); }
+.topbar-link.active { color: var(--accent); background: var(--accent-dim); }
+.topbar-time {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  min-width: 150px;
+  text-align: right;
+}
+
+/* === LAYOUT === */
+.page {
+  position: relative; z-index: 1;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px 32px 80px;
+}
+
+/* === DAILY BRIEF HEADER === */
+.brief-header {
+  margin-bottom: 32px;
+  animation: fadeUp 0.6s ease-out;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.brief-greeting {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 700;
+  color: #e5e5e5;
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+.brief-date {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+/* revenue styles removed */
+
+/* === CALENDAR WIDGET === */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.cal-grid-header {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 4px 0;
+}
+.cal-day {
+  text-align: center;
+  padding: 7px 2px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.12s;
+  border: 1px solid transparent;
+}
+.cal-day:hover { background: var(--surface-2); color: var(--text); }
+.cal-day.today { color: var(--accent); font-weight: 700; }
+.cal-day.has-event::after {
+  content: '';
+  position: absolute;
+  bottom: 2px; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.6;
+}
+.cal-day.selected { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.cal-day.empty { cursor: default; }
+.cal-day.empty:hover { background: transparent; }
+.cal-nav-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 16px;
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  transition: all 0.15s;
+}
+.cal-nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.cal-month-label {
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 600;
+  color: #e5e5e5;
+  letter-spacing: 0.5px;
+}
+.cal-detail-header {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-dim);
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.cal-event-item {
+  display: flex;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.cal-event-item:last-child { border-bottom: none; }
+.cal-event-time {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+  min-width: 50px;
+  flex-shrink: 0;
+}
+.cal-event-title { color: #e5e5e5; font-weight: 500; }
+.cal-event-loc { color: var(--text-dim); font-size: 11px; margin-top: 2px; }
+.cal-event-allday {
+  background: var(--accent-glow);
+  border: 1px solid var(--accent-dim);
+  border-radius: 6px;
+  padding: 6px 12px;
+  margin-bottom: 4px;
+  font-size: 12px;
+
+/* === DAILY SCHEDULE TIMELINE === */
+.schedule-timeline {
+  position: relative;
+  padding-left: 60px;
+}
+.schedule-timeline::before {
+  content: '';
+  position: absolute;
+  left: 46px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, var(--border), var(--accent-dim) 30%, var(--accent-dim) 70%, var(--border));
+}
+.schedule-block {
+  position: relative;
+  margin-bottom: 4px;
+  min-height: 48px;
+}
+.schedule-time {
+  position: absolute;
+  left: -60px;
+  top: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  width: 42px;
+  text-align: right;
+}
+.schedule-dot {
+  position: absolute;
+  left: -17px;
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  z-index: 1;
+}
+.schedule-dot.past {
+  background: var(--text-muted);
+}
+.schedule-dot.now {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent), 0 0 16px var(--accent-dim);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 8px var(--accent), 0 0 16px var(--accent-dim); }
+  50% { box-shadow: 0 0 12px var(--accent), 0 0 24px var(--accent-dim); }
+}
+.schedule-event {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  transition: all 0.15s;
+}
+.schedule-event:hover {
+  border-color: var(--border-hover);
+  background: #14141e;
+}
+.schedule-event.current {
+  border-color: var(--accent);
+  border-left: 3px solid var(--accent);
+  background: var(--accent-glow);
+}
+.schedule-event.past {
+  opacity: 0.5;
+}
+.schedule-event-title {
+  font-weight: 600;
+  font-size: 13px;
+  color: #e5e5e5;
+  margin-bottom: 2px;
+}
+.schedule-event-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-dim);
+}
+.schedule-free {
+  padding: 6px 14px;
+  margin-bottom: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+.schedule-now-marker {
+  position: relative;
+  height: 2px;
+  background: var(--accent);
+  margin: 8px 0;
+  box-shadow: 0 0 6px var(--accent);
+}
+.schedule-now-marker::before {
+  content: 'NOW';
+  position: absolute;
+  left: -60px;
+  top: -6px;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+  color: var(--accent);
+}
+
+/* grid-main removed — single column layout */
+
+/* === CARDS === */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  animation: fadeUp 0.6s ease-out both;
+}
+.card:nth-child(2) { animation-delay: 0.08s; }
+.card:nth-child(3) { animation-delay: 0.16s; }
+.card:nth-child(4) { animation-delay: 0.24s; }
+.card-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-dim);
+}
+.card-label .icon { margin-right: 6px; font-size: 12px; }
+.card-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-weight: 600;
+}
+.card-body {
+  padding: 16px 20px;
+}
+
+/* === FOCUS QUEUE === */
+.focus-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+.focus-item:last-child { border-bottom: none; }
+.focus-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.focus-rank {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--accent);
+  width: 22px; height: 22px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.focus-rank.low { background: var(--text-muted); color: var(--text); }
+.focus-rank.medium { background: var(--yellow); color: #000; }
+.focus-rank.high { background: var(--accent); }
+.focus-body { flex: 1; min-width: 0; }
+.focus-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e5e5e5;
+  margin-bottom: 4px;
+  line-height: 1.4;
+}
+.focus-reasoning {
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.6;
+  margin-bottom: 6px;
+}
+.focus-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.focus-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+.focus-tag.revenue { background: var(--green-dim); color: var(--green); }
+.focus-tag.growth { background: var(--blue-dim); color: var(--blue); }
+.focus-tag.content { background: var(--orange-dim); color: var(--orange); }
+.focus-tag.maintenance { background: #ffffff08; color: var(--text-dim); }
+.focus-tag.time { background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border); }
+.focus-tag.delegate { background: var(--accent-dim); color: var(--accent); }
+.focus-actions {
+  display: flex; gap: 4px; margin-left: auto; flex-shrink: 0;
+}
+.focus-action-btn {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.focus-action-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.focus-action-btn.done:hover { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+.focus-action-btn.dismiss:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+
+/* === IGNORE LIST === */
+.ignore-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.ignore-item:last-child { border-bottom: none; }
+.ignore-x {
+  color: var(--red);
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+.ignore-title {
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+.ignore-reason {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* === STRATEGIC INSIGHT === */
+.insight-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-top: 20px;
+  animation: fadeUp 0.6s ease-out 0.3s both;
+}
+.insight-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--accent);
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.insight-text {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+/* === BUSINESS CARDS === */
+.biz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.biz-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  transition: border-color 0.15s;
+  animation: fadeUp 0.6s ease-out both;
+}
+.biz-card:nth-child(1) { animation-delay: 0.1s; }
+.biz-card:nth-child(2) { animation-delay: 0.15s; }
+.biz-card:nth-child(3) { animation-delay: 0.2s; }
+.biz-card:hover { border-color: var(--border-hover); }
+.biz-card.backburner { opacity: 0.5; }
+.biz-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.biz-name {
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 700;
+  color: #e5e5e5;
+}
+.biz-status {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.biz-status.active { background: var(--green-dim); color: var(--green); }
+.biz-status.backburner { background: #ffffff08; color: var(--text-muted); }
+.biz-desc {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.biz-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.biz-offer {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.biz-offer.free { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.biz-offer.paid { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+.biz-offer.custom { border-color: var(--blue); color: var(--blue); background: var(--blue-dim); }
+
+/* === ORG CHART === */
+.org-section {
+  margin-bottom: 24px;
+  animation: fadeUp 0.6s ease-out 0.35s both;
+}
+.org-section-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.org-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.agent-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  transition: all 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+.agent-card:hover { border-color: var(--border-hover); }
+.agent-card.planned {
+  opacity: 0.6;
+  border-style: dashed;
+}
+.agent-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+}
+.agent-card[data-agent="alfred"]::before { background: var(--accent); }
+.agent-card[data-agent="bond"]::before { background: var(--blue); }
+.agent-card[data-agent="draper"]::before { background: var(--orange); }
+.agent-card[data-agent="bateman"]::before { background: var(--red); }
+.agent-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.agent-icon {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.agent-card[data-agent="alfred"] .agent-icon { background: var(--accent-dim); }
+.agent-card[data-agent="bond"] .agent-icon { background: var(--blue-dim); }
+.agent-card[data-agent="draper"] .agent-icon { background: var(--orange-dim); }
+.agent-card[data-agent="bateman"] .agent-icon { background: var(--red-dim); }
+.agent-name {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  color: #e5e5e5;
+}
+.agent-role {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+.agent-status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.agent-status-dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.agent-status-dot.planned { background: var(--text-muted); }
+.agent-desc {
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.agent-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.agent-col-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.agent-col-label.auto { color: var(--green); }
+.agent-col-label.manual { color: var(--yellow); }
+.agent-task-list {
+  list-style: none;
+}
+.agent-task-list li {
+  font-size: 11px;
+  color: var(--text-dim);
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.agent-task-list li::before {
+  content: '›';
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+/* help widget styles loaded from partial */
+
+/* agent brief sidebar removed — agents shown in org chart */
+
+/* === FEEDBACK PANEL === */
+.feedback-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: rgba(6,6,8,0.9);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  padding: 12px 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 100;
+  transform: translateY(100%);
+  transition: transform 0.3s ease;
+}
+.feedback-bar.visible { transform: translateY(0); }
+.feedback-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+.feedback-input {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: var(--sans);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.feedback-input:focus { border-color: var(--accent); }
+.feedback-input::placeholder { color: var(--text-muted); }
+.feedback-btns {
+  display: flex; gap: 6px;
+}
+.feedback-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-family: var(--mono);
+  cursor: pointer;
+  transition: all 0.15s;
+  font-weight: 500;
+}
+.feedback-btn:hover { border-color: var(--accent); color: var(--accent); }
+.feedback-btn.send {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.feedback-btn.send:hover { background: #00b894; }
+.feedback-toggle {
+  position: fixed;
+  bottom: 20px; right: 32px;
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 101;
+  transition: all 0.15s;
+}
+.feedback-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.feedback-toggle.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+/* === LOADING STATE === */
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  gap: 16px;
+}
+.loading-spinner {
+  width: 32px; height: 32px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.loading-text {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* === SECTION TITLES === */
+.section-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 1100px) {
+  .org-grid { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 900px) {
+  .org-grid { grid-template-columns: 1fr !important; }
+  .biz-grid { grid-template-columns: 1fr; }
+  .page { padding: 16px; }
+  .topbar { padding: 0 16px; }
+  .feedback-bar { padding: 12px 16px; }
+  .brief-greeting { font-size: 22px; }
+  #cal-layout { flex-direction: column !important; }
+  #cal-detail-wrap { border-left: none !important; padding-left: 0 !important; border-top: 1px solid var(--border); padding-top: 16px; }
+}
+
+/* === SCROLL === */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+/* === REFRESH ANIMATION === */
+.refresh-pulse {
+  animation: pulse 0.4s ease;
+}
+@keyframes pulse {
+  0% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo">alfred_</div>
+  </div>
+  <div class="topbar-right">
+    <a class="topbar-link active" href="/command">command</a>
+    <a class="topbar-link" href="/dashboard#bateman">bateman</a>
+    <a class="topbar-link" href="/dashboard#bond">bond</a>
+    <a class="topbar-link" href="/dashboard#draper">draper</a>
+    <a class="topbar-link" href="/tools">tools</a>
+    <a class="topbar-link" href="/[CLIENT]">creative</a>
+    <a class="topbar-link" href="/prompts">prompts</a>
+    <div class="topbar-sep"></div>
+    <div class="topbar-time" id="clock"></div>
+  </div>
+</div>
+
+<!-- PAGE CONTENT -->
+<div class="page">
+
+  <!-- DAILY BRIEF HEADER -->
+  <div class="brief-header" id="brief-header">
+    <div class="brief-date" id="brief-date"></div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="brief-greeting" id="brief-greeting" style="flex:1">Loading strategic brief...</div>
+      <button onclick="loadBrief(true)" style="background:none;border:1px solid var(--border);color:var(--text-dim);font-family:var(--mono);font-size:11px;padding:6px 12px;border-radius:6px;cursor:pointer;white-space:nowrap;transition:all 0.15s" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'" id="refresh-brief-btn">↻ refresh brief</button>
+    </div>
+  </div>
+
+  <!-- MAIN LAYOUT: Focus Queue (left) + Calendar (right) -->
+  <!-- DAILY SCHEDULE + FOCUS QUEUE — side by side -->
+  <div style="display:grid;grid-template-columns:340px 1fr;gap:18px;margin-bottom:14px;align-items:start">
+
+    <!-- DAILY SCHEDULE (left) -->
+    <div class="card" style="padding:18px;margin-bottom:0">
+      <!-- Compact month nav + day label -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div>
+          <div class="cal-detail-header" id="cal-detail-header" style="margin-bottom:2px">Today's Schedule</div>
+          <div style="font-family:var(--display);font-size:13px;color:#e5e5e5;font-weight:600" id="schedule-date-label"></div>
+        </div>
+        <div style="display:flex;gap:4px;align-items:center">
+          <button onclick="calPrev()" class="cal-nav-btn" style="width:24px;height:24px;font-size:14px">&lsaquo;</button>
+          <div class="cal-month-label" id="cal-month-label" style="font-size:11px;min-width:auto;padding:0 4px"></div>
+          <button onclick="calNext()" class="cal-nav-btn" style="width:24px;height:24px;font-size:14px">&rsaquo;</button>
+        </div>
+      </div>
+
+      <!-- Compact mini calendar grid -->
+      <div style="margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:14px">
+        <div class="cal-grid" id="cal-grid" style="font-size:10px"></div>
+      </div>
+
+      <!-- Daily timeline -->
+      <div id="schedule-timeline" style="max-height:400px;overflow-y:auto;padding-right:4px">
+        <div style="color:var(--text-muted);font-size:12px;padding:16px 0;text-align:center">Loading schedule...</div>
+      </div>
+
+      <!-- Hidden detail container for backwards compat -->
+      <div id="cal-detail" style="display:none"></div>
+      <div id="cal-detail-wrap" style="display:none"></div>
+    </div>
+
+    <!-- FOCUS QUEUE (right, wider) -->
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header">
+        <div class="card-label"><span class="icon">◆</span> focus queue</div>
+        <div class="card-badge" id="focus-count">—</div>
+      </div>
+      <div class="card-body" id="focus-list">
+        <div class="loading-state">
+          <div class="loading-spinner"></div>
+          <div class="loading-text">Analyzing your priorities...</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- IGNORE LIST + INSIGHT — side by side -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-label"><span class="icon">✕</span> don't touch today</div>
+      </div>
+      <div class="card-body" id="ignore-list">
+        <div class="loading-text" style="padding:8px 0">Loading...</div>
+      </div>
+    </div>
+    <div class="insight-box" id="insight-box" style="display:none;margin-top:0">
+      <div class="insight-label">◈ strategic insight</div>
+      <div class="insight-text" id="insight-text"></div>
+    </div>
+  </div>
+
+  <!-- AGENT ORG CHART -->
+  <div class="section-title">your team</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start">
+    <div class="org-grid" id="org-grid" style="display:grid;grid-template-columns:1fr;gap:12px">
+      <!-- Populated by JS -->
+    </div>
+
+    <!-- PIXEL ART OFFICE -->
+    <div class="card" style="padding:0;overflow:hidden;position:relative">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+        <div class="card-label"><span class="icon">◈</span> the office</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text-muted)" id="office-status-label">all agents online</div>
+      </div>
+      <canvas id="office-canvas" width="560" height="360" style="width:100%;display:block;image-rendering:pixelated;background:#08080c"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- FEEDBACK BAR -->
+<button class="feedback-toggle" id="feedback-toggle" onclick="toggleFeedback()" title="Give feedback">✎</button>
+<div class="feedback-bar" id="feedback-bar">
+  <div class="feedback-label">feedback →</div>
+  <input type="text" class="feedback-input" id="feedback-input" placeholder="This suggestion was wrong because... / I need more focus on..." onkeydown="if(event.key==='Enter')sendFeedback()">
+  <div class="feedback-btns">
+    <button class="feedback-btn" onclick="sendFeedback('useful')">👍 useful</button>
+    <button class="feedback-btn" onclick="sendFeedback('not_useful')">👎 off</button>
+    <button class="feedback-btn send" onclick="sendFeedback()">send</button>
+  </div>
+</div>
+
+<script>
+// === CLOCK ===
+function updateClock() {
+  const now = new Date();
+  const d = now.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+  const t = now.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  document.getElementById('clock').textContent = d + ' · ' + t;
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// === DATA ===
+let briefData = null;
+let agentsData = [];
+let businessesData = [];
+
+// === CALENDAR STATE ===
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth(); // 0-indexed
+let calSelectedDate = null;
+let calEventDates = new Set();
+
+// === LOAD EVERYTHING ===
+async function loadAll() {
+  await Promise.all([
+    loadBrief(),
+    loadAgents(),
+    loadBusinesses(),
+    loadCalendar(),
+  ]);
+}
+
+// === DAILY BRIEF ===
+async function loadBrief(force = false) {
+  try {
+    if (force) {
+      document.getElementById('brief-greeting').textContent = 'Regenerating brief...';
+      document.getElementById('refresh-brief-btn').textContent = '⟳ generating...';
+    }
+    const url = force ? '/api/strategy/brief?refresh=true' : '/api/strategy/brief';
+    const res = await fetch(url);
+    briefData = await res.json();
+
+    if (briefData.error) {
+      document.getElementById('brief-greeting').textContent = 'Brief generation failed — check API connection';
+      return;
+    }
+
+    // Header
+    const now = new Date();
+    document.getElementById('brief-date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase();
+    document.getElementById('brief-greeting').textContent = briefData.greeting || 'Ready for today.';
+
+    // Focus items
+    renderFocusItems(briefData.focus_items || []);
+
+    // Ignore list
+    renderIgnoreList(briefData.ignore_list || []);
+
+    // Strategic insight
+    if (briefData.strategic_insight) {
+      const box = document.getElementById('insight-box');
+      box.style.display = 'block';
+      document.getElementById('insight-text').textContent = briefData.strategic_insight;
+    }
+
+    document.getElementById('refresh-brief-btn').textContent = '↻ refresh brief';
+
+  } catch (err) {
+    console.error('Brief load failed:', err);
+    document.getElementById('brief-greeting').textContent = 'Could not load brief — is Alfred running?';
+    document.getElementById('refresh-brief-btn').textContent = '↻ refresh brief';
+  }
+}
+
+function renderFocusItems(items) {
+  const container = document.getElementById('focus-list');
+  document.getElementById('focus-count').textContent = items.length + ' items';
+
+  if (!items.length) {
+    container.innerHTML = '<div style="padding:20px 0;color:var(--text-muted);font-size:13px;text-align:center">No focus items generated yet. Brief may still be loading.</div>';
+    return;
+  }
+
+  container.innerHTML = items.map((item, i) => {
+    const impact = item.revenue_impact || 'medium';
+    const rankClass = impact === 'high' ? 'high' : impact === 'low' ? 'low' : 'medium';
+    const typeClass = item.type || 'maintenance';
+
+    return `
+      <div class="focus-item">
+        <div class="focus-top">
+          <div class="focus-rank ${rankClass}">${i + 1}</div>
+          <div class="focus-body">
+            <div class="focus-title">${esc(item.title)}</div>
+            <div class="focus-reasoning">${esc(item.reasoning)}</div>
+            <div class="focus-meta">
+              <span class="focus-tag ${typeClass}">${typeClass}</span>
+              ${item.time_estimate ? `<span class="focus-tag time">⏱ ${esc(item.time_estimate)}</span>` : ''}
+              ${item.can_delegate ? `<span class="focus-tag delegate">→ ${esc(item.delegate_to || 'agent')}</span>` : ''}
+            </div>
+          </div>
+          <div class="focus-actions">
+            <button class="focus-action-btn done" title="Done" onclick="feedbackOnItem(${i}, 'useful', 'Completed')">✓</button>
+            <button class="focus-action-btn dismiss" title="Not relevant" onclick="feedbackOnItem(${i}, 'not_useful', 'Not relevant')">✕</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderIgnoreList(items) {
+  const container = document.getElementById('ignore-list');
+  if (!items.length) {
+    container.innerHTML = '<div style="padding:8px 0;color:var(--text-muted);font-size:12px">Nothing flagged to avoid today.</div>';
+    return;
+  }
+  container.innerHTML = items.map(item => `
+    <div class="ignore-item">
+      <div class="ignore-x">✕</div>
+      <div>
+        <div class="ignore-title">${esc(item.title)}</div>
+        <div class="ignore-reason">${esc(item.reasoning)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// === BUSINESSES ===
+async function loadBusinesses() {
+  try {
+    const res = await fetch('/api/strategy/businesses');
+    const data = await res.json();
+    businessesData = data.businesses || [];
+    renderBusinesses();
+  } catch (err) {
+    console.error('Businesses load failed:', err);
+  }
+}
+
+function renderBusinesses() {
+  const grid = document.getElementById('biz-grid');
+  grid.innerHTML = businessesData.map(biz => {
+    const isActive = biz.status === 'active';
+    const offers = biz.offers || [];
+
+    return `
+      <div class="biz-card ${biz.status === 'backburner' ? 'backburner' : ''}">
+        <div class="biz-top">
+          <div class="biz-name">${esc(biz.name)}</div>
+          <div class="biz-status ${biz.status}">${biz.status}</div>
+        </div>
+        <div class="biz-desc">${esc(biz.description)}</div>
+        ${offers.length ? `
+          <div class="biz-offers">
+            ${offers.map(o => `<div class="biz-offer ${o.tier}">${esc(o.name)}</div>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+// === AGENTS / ORG CHART ===
+async function loadAgents() {
+  try {
+    const res = await fetch('/api/strategy/agents');
+    const data = await res.json();
+    agentsData = data.agents || [];
+    renderOrgChart();
+  } catch (err) {
+    console.error('Agents load failed:', err);
+  }
+}
+
+function renderOrgChart() {
+  const grid = document.getElementById('org-grid');
+  const icons = {
+    alfred: '🎩', bond: '🔫', draper: '🍸',
+  };
+
+
+  grid.innerHTML = agentsData.map(agent => `
+    <div class="agent-card ${agent.status === 'planned' ? 'planned' : ''}" data-agent="${agent.id}" ${agentLinks[agent.id] ? `onclick="window.location='${agentLinks[agent.id]}'" style="cursor:pointer"` : ''}>
+      <div class="agent-top">
+        <div class="agent-icon">${icons[agent.id] || '🤖'}</div>
+        <div>
+          <div class="agent-name">${esc(agent.name)}</div>
+          <div class="agent-role">${esc(agent.role)}</div>
+        </div>
+        <div class="agent-status-dot ${agent.status}"></div>
+      </div>
+      <div class="agent-desc">${esc(agent.description)}</div>
+      <div class="agent-split">
+        <div>
+          <div class="agent-col-label auto">⚡ automates</div>
+          <ul class="agent-task-list">
+            ${(agent.automates || []).map(t => `<li>${esc(t.replace(/_/g, ' '))}</li>`).join('')}
+          </ul>
+        </div>
+        <div>
+          <div class="agent-col-label manual">⚠ needs you</div>
+          <ul class="agent-task-list">
+            ${(agent.needs_you_for || []).map(t => `<li>${esc(t.replace(/_/g, ' '))}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// === (financials removed — handled by Bateman view) ===
+
+// === CALENDAR ===
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+async function loadCalendar() {
+  try {
+    // Load active dates
+    const logData = await fetch('/api/daily-log/calendar').then(r => r.json()).catch(() => null);
+    if (logData && logData.active_dates) {
+      calEventDates = new Set(logData.active_dates);
+    }
+
+    renderCalGrid();
+
+    // Load today's events
+    const today = new Date();
+    const todayStr = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+    calSelectedDate = todayStr;
+    renderCalGrid();
+    await loadCalDetail(todayStr);
+  } catch (err) {
+    console.error('Calendar load failed:', err);
+  }
+}
+
+function renderCalGrid() {
+  document.getElementById('cal-month-label').textContent = MONTH_NAMES[calMonth] + ' ' + calYear;
+  const grid = document.getElementById('cal-grid');
+  const days = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+  let html = days.map(d => '<div class="cal-grid-header">' + d + '</div>').join('');
+
+  const firstDay = new Date(calYear, calMonth, 1);
+  let startDow = firstDay.getDay();
+  startDow = startDow === 0 ? 6 : startDow - 1;
+
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const today = new Date();
+  const todayStr = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+
+  for (let i = 0; i < startDow; i++) {
+    html += '<div class="cal-day empty"></div>';
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = calYear + '-' + String(calMonth+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+    let cls = 'cal-day';
+    if (dateStr === todayStr) cls += ' today';
+    if (calEventDates.has(dateStr)) cls += ' has-event';
+    if (dateStr === calSelectedDate) cls += ' selected';
+    html += `<div class="${cls}" onclick="calSelectDay('${dateStr}')">${d}</div>`;
+  }
+
+  grid.innerHTML = html;
+}
+
+function calPrev() {
+  calMonth--;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalGrid();
+}
+
+function calNext() {
+  calMonth++;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalGrid();
+}
+
+async function calSelectDay(dateStr) {
+  calSelectedDate = dateStr;
+  renderCalGrid();
+  await loadCalDetail(dateStr);
+}
+
+async function loadCalDetail(dateStr) {
+  const detailEl = document.getElementById('cal-detail');
+  const headerEl = document.getElementById('cal-detail-header');
+  const timelineEl = document.getElementById('schedule-timeline');
+  const dateLabelEl = document.getElementById('schedule-date-label');
+
+  // Parse date for header
+  const [y, m, d] = dateStr.split('-');
+  const dateObj = new Date(parseInt(y), parseInt(m)-1, parseInt(d));
+  const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const dayLabel = dayNames[dateObj.getDay()] + ', ' + MONTH_NAMES[parseInt(m)-1] + ' ' + parseInt(d);
+  headerEl.textContent = "Today's Schedule";
+  if (dateLabelEl) dateLabelEl.textContent = dayLabel;
+
+  timelineEl.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:12px 0;text-align:center">Loading...</div>';
+
+  try {
+    // Load calendar events (only available for today)
+    const today = new Date();
+    const todayStr2 = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+    const isToday = dateStr === todayStr2;
+    const calRes = isToday ? await fetch('/api/calendar/events').then(r => r.json()).catch(() => null) : null;
+    // Load daily log
+    const logRes = await fetch('/api/daily-log?date=' + dateStr).then(r => r.json()).catch(() => null);
+
+    // Build timeline
+    let events = [];
+    if (calRes && calRes.events && calRes.events.length > 0) {
+      calRes.events.forEach(e => {
+        if (!e.all_day) {
+          const timeParts = (e.time || '').split(':');
+          const h = parseInt(timeParts[0] || '0');
+          const min = parseInt(timeParts[1] || '0');
+          const startMin = h * 60 + min;
+          let endMin = startMin + 60; // default 1hr
+          if (e.end_time) {
+            const endParts = e.end_time.split(':');
+            endMin = parseInt(endParts[0] || '0') * 60 + parseInt(endParts[1] || '0');
+          }
+          events.push({ title: e.title, time: e.time, end_time: e.end_time, location: e.location, link: e.link || '', startMin, endMin, type: 'event' });
+        } else {
+          events.push({ title: e.title, link: e.link || '', type: 'allday' });
+        }
+      });
+    }
+
+    // Sort timed events
+    const timedEvents = events.filter(e => e.type === 'event').sort((a, b) => a.startMin - b.startMin);
+    const allDayEvents = events.filter(e => e.type === 'allday');
+    const nowMin = today.getHours() * 60 + today.getMinutes();
+
+    let html = '';
+
+    // All-day events at top
+    allDayEvents.forEach(e => {
+      if (e.link) {
+        html += `<a href="${esc(e.link)}" target="_blank" rel="noopener" class="cal-event-allday" style="margin-bottom:8px;display:block;text-decoration:none;color:inherit;cursor:pointer">${esc(e.title)}</a>`;
+      } else {
+        html += `<div class="cal-event-allday" style="margin-bottom:8px">${esc(e.title)}</div>`;
+      }
+    });
+
+    if (timedEvents.length > 0) {
+      html += '<div class="schedule-timeline">';
+      let nowInserted = false;
+
+      timedEvents.forEach((e, i) => {
+        const isPast = isToday && nowMin > e.endMin;
+        const isCurrent = isToday && nowMin >= e.startMin && nowMin < e.endMin;
+        const dotClass = isCurrent ? 'now' : (isPast ? 'past' : '');
+        const eventClass = isCurrent ? 'current' : (isPast ? 'past' : '');
+        const duration = e.endMin - e.startMin;
+        const durLabel = duration >= 60 ? Math.floor(duration/60) + 'h' + (duration%60 ? duration%60 + 'm' : '') : duration + 'min';
+
+        // Insert NOW marker between events if applicable
+        if (isToday && !nowInserted && !isCurrent && !isPast && i > 0) {
+          const prevEnd = timedEvents[i-1].endMin;
+          if (nowMin > prevEnd && nowMin < e.startMin) {
+            html += '<div class="schedule-now-marker"></div>';
+            nowInserted = true;
+          }
+        }
+
+        const linkOpen = e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:block">` : '';
+        const linkClose = e.link ? '</a>' : '';
+
+        html += `
+          <div class="schedule-block">
+            <div class="schedule-time">${esc(e.time)}</div>
+            <div class="schedule-dot ${dotClass}"></div>
+            ${linkOpen}<div class="schedule-event ${eventClass}" ${e.link ? 'style="cursor:pointer"' : ''}>
+              <div class="schedule-event-title">${esc(e.title)} ${e.link ? '<span style="font-size:10px;opacity:0.4;margin-left:4px">↗</span>' : ''}</div>
+              <div class="schedule-event-meta">${esc(e.time)}${e.end_time ? ' – ' + esc(e.end_time) : ''} · ${durLabel}${e.location ? ' · ' + esc(e.location) : ''}</div>
+            </div>${linkClose}
+          </div>`;
+
+        // Free block between events
+        if (i < timedEvents.length - 1) {
+          const nextStart = timedEvents[i+1].startMin;
+          const gap = nextStart - e.endMin;
+          if (gap >= 30) {
+            const freeH = Math.floor(e.endMin / 60);
+            const freeM = e.endMin % 60;
+            const freeLabel = String(freeH).padStart(2,'0') + ':' + String(freeM).padStart(2,'0');
+            const gapLabel = gap >= 60 ? Math.floor(gap/60) + 'h' + (gap%60 ? gap%60 + 'm' : '') : gap + 'min';
+            html += `
+              <div class="schedule-block">
+                <div class="schedule-time" style="color:var(--text-muted)">${freeLabel}</div>
+                <div class="schedule-dot past" style="width:4px;height:4px;left:-15px;top:6px;background:var(--text-muted)"></div>
+                <div class="schedule-free">◇ free block · ${gapLabel}</div>
+              </div>`;
+          }
+        }
+      });
+
+      // NOW marker after last event if applicable
+      if (isToday && !nowInserted && timedEvents.length > 0) {
+        const lastEnd = timedEvents[timedEvents.length - 1].endMin;
+        if (nowMin > lastEnd) {
+          html += '<div class="schedule-now-marker"></div>';
+          html += `<div class="schedule-block">
+            <div class="schedule-time" style="color:var(--accent)">${String(Math.floor(nowMin/60)).padStart(2,'0')}:${String(nowMin%60).padStart(2,'0')}</div>
+            <div class="schedule-dot now"></div>
+            <div class="schedule-free" style="color:var(--accent);font-style:normal;font-weight:600">◇ focus time</div>
+          </div>`;
+        }
+      }
+
+      html += '</div>';
+    }
+
+    // Daily log items below timeline
+    if (logRes) {
+      if (logRes.completed_tasks && logRes.completed_tasks.length > 0) {
+        html += '<div style="font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--green);margin:14px 0 6px;font-weight:600;border-top:1px solid var(--border);padding-top:12px">Completed</div>';
+        logRes.completed_tasks.forEach(t => {
+          html += `<div style="font-size:12px;color:var(--text-dim);padding:3px 0"><span style="color:var(--green);margin-right:4px">✓</span>${esc(t.title || '')}</div>`;
+        });
+      }
+    }
+
+    if (!html) {
+      html = '<div style="color:var(--text-muted);font-size:12px;padding:16px 0;text-align:center">No events scheduled</div>';
+    }
+
+    timelineEl.innerHTML = html;
+    // Also update hidden detail for any code that reads it
+    detailEl.innerHTML = html;
+  } catch (err) {
+    timelineEl.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:16px 0;text-align:center">Failed to load</div>';
+  }
+}
+
+// === FEEDBACK ===
+let feedbackVisible = false;
+
+function toggleFeedback() {
+  feedbackVisible = !feedbackVisible;
+  document.getElementById('feedback-bar').classList.toggle('visible', feedbackVisible);
+  document.getElementById('feedback-toggle').classList.toggle('active', feedbackVisible);
+  if (feedbackVisible) {
+    document.getElementById('feedback-input').focus();
+  }
+}
+
+async function sendFeedback(rating) {
+  const input = document.getElementById('feedback-input');
+  const note = input.value.trim();
+  if (!note && !rating) return;
+
+  try {
+    await fetch('/api/strategy/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'brief',
+        item_id: 'daily_brief',
+        note: note || `Rated: ${rating}`,
+        rating: rating || 'general',
+      }),
+    });
+    input.value = '';
+    input.placeholder = '✓ Feedback saved. Keep going...';
+    setTimeout(() => { input.placeholder = "This suggestion was wrong because... / I need more focus on..."; }, 2000);
+  } catch (err) {
+    console.error('Feedback send failed:', err);
+  }
+}
+
+async function feedbackOnItem(index, rating, note) {
+  try {
+    await fetch('/api/strategy/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'focus_item',
+        item_id: `focus_${index}`,
+        note: note,
+        rating: rating,
+      }),
+    });
+    // Visual feedback
+    const items = document.querySelectorAll('.focus-item');
+    if (items[index]) {
+      items[index].style.opacity = '0.4';
+      items[index].style.transition = 'opacity 0.3s';
+    }
+  } catch (err) {
+    console.error('Item feedback failed:', err);
+  }
+}
+
+// === UTILS ===
+function esc(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// === PIXEL ART OFFICE ===
+(function() {
+  const canvas = document.getElementById('office-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = 560, H = 360;
+  const PX = 4; // pixel size
+
+  // Agent configs: position, colors, appearance
+  // x values in grid units (multiply by PX=4 for canvas pixels)
+  const agents = [
+    { id:'alfred',    gx:4,  label:'Alfred',     hair:'#1a1a2e', suit:'#0c0c10', shirt:'#00d4aa', skin:'#d4a574' },
+    { id:'bond',      gx:26, label:'Bond',        hair:'#1a1a1a', suit:'#111118', shirt:'#60a5fa', skin:'#c4956a' },
+    { id:'draper',    gx:48, label:'Draper',      hair:'#2a1a0a', suit:'#2a1a0a', shirt:'#fb923c', skin:'#c4956a' },
+    { id:'bateman',   gx:70, label:'Bateman',     hair:'#3a2a1a', suit:'#111118', shirt:'#fb7185', skin:'#d4a574' },
+  ];
+
+  let agentStatuses = {};
+  let frame = 0;
+
+  function px(x, y, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x * PX, y * PX, PX, PX);
+  }
+
+  function drawDesk(bx, by) {
+    // desk surface
+    for (let dx = 0; dx < 16; dx++) {
+      px(bx+dx, by, '#1e1e2a');
+      px(bx+dx, by+1, '#16161e');
+    }
+    // monitor
+    for (let dx = 3; dx < 13; dx++) {
+      for (let dy = -7; dy < -1; dy++) {
+        px(bx+dx, by+dy, '#0a0a12');
+      }
+    }
+    // monitor border
+    for (let dx = 3; dx < 13; dx++) { px(bx+dx, by-7, '#2a2a3a'); px(bx+dx, by-1, '#2a2a3a'); }
+    for (let dy = -7; dy < -1; dy++) { px(bx+3, by+dy, '#2a2a3a'); px(bx+12, by+dy, '#2a2a3a'); }
+    // monitor stand
+    px(bx+7, by-1, '#2a2a3a'); px(bx+8, by-1, '#2a2a3a');
+    // desk legs
+    px(bx+1, by+2, '#16161e'); px(bx+14, by+2, '#16161e');
+    px(bx+1, by+3, '#16161e'); px(bx+14, by+3, '#16161e');
+  }
+
+  function drawChar(bx, by, agent, isWorking, f) {
+    const s = agent.skin;
+    const h = agent.hair;
+    const sh = agent.shirt;
+    const su = agent.suit;
+    const bobY = isWorking ? (Math.floor(f / 15) % 2 === 0 ? 0 : -1) : 0;
+
+    // Head (3x3)
+    const hy = by - 12 + bobY;
+    for (let dx = 0; dx < 3; dx++) for (let dy = 0; dy < 3; dy++) px(bx+5+dx, hy+dy, s);
+    // Hair (top of head)
+    for (let dx = 0; dx < 3; dx++) px(bx+5+dx, hy, h);
+    // Eyes
+    px(bx+5, hy+1, '#1a1a1a'); px(bx+7, hy+1, '#1a1a1a');
+
+    // Body/torso (shirt + suit jacket)
+    const ty = by - 8 + bobY;
+    // shoulders
+    px(bx+4, ty, su); px(bx+8, ty, su);
+    // torso
+    for (let dy = 0; dy < 4; dy++) {
+      px(bx+4, ty+dy, su);
+      px(bx+5, ty+dy, sh);
+      px(bx+6, ty+dy, sh);
+      px(bx+7, ty+dy, sh);
+      px(bx+8, ty+dy, su);
+    }
+
+    // Arms
+    if (isWorking) {
+      // arms forward (typing)
+      const armBob = Math.floor(f / 8) % 2;
+      px(bx+3, ty+1, su); px(bx+2, ty+2+armBob, s); // left arm
+      px(bx+9, ty+1, su); px(bx+10, ty+2+(1-armBob), s); // right arm
+    } else {
+      // arms down (idle)
+      px(bx+3, ty+1, su); px(bx+3, ty+2, su); px(bx+3, ty+3, s);
+      px(bx+9, ty+1, su); px(bx+9, ty+2, su); px(bx+9, ty+3, s);
+    }
+
+    // Screen glow when working
+    if (isWorking) {
+      for (let dx = 4; dx < 12; dx++) {
+        for (let dy = -6; dy < -2; dy++) {
+          px(bx+dx, by+dy, '#0e1a18');
+        }
+      }
+      // blinking cursor or code lines on screen
+      const screenX = bx + 5;
+      const screenY = by - 5;
+      if (Math.floor(f / 20) % 2 === 0) {
+        for (let dx = 0; dx < 4 + (f % 3); dx++) px(screenX+dx, screenY, agent.shirt);
+      }
+      for (let line = 1; line < 3; line++) {
+        const lineLen = 2 + ((f + line * 7) % 5);
+        for (let dx = 0; dx < lineLen; dx++) px(screenX+dx, screenY+line, '#2a3a3a');
+      }
+    }
+  }
+
+  function drawFloor(by) {
+    for (let x = 0; x < W/PX; x++) {
+      px(x, by+4, '#0e0e14');
+      px(x, by+5, '#0a0a10');
+    }
+  }
+
+  function drawLabel(agent, by) {
+    ctx.fillStyle = agent.shirt;
+    ctx.font = '9px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(agent.label, (agent.gx + 7) * PX, (by+8) * PX);
+  }
+
+  function drawStatusDot(agent, by, isOnline) {
+    const cx = (agent.gx + 7) * PX;
+    const cy = (by - 16) * PX;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+    ctx.fillStyle = isOnline ? '#22c55e' : '#fb7185';
+    ctx.fill();
+    if (isOnline) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.strokeStyle = '#22c55e40';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    const deskY = 65; // desk row in pixel units
+
+    // Floor
+    drawFloor(deskY);
+
+    // Draw each agent at their desk
+    agents.forEach(agent => {
+      const isOnline = agentStatuses[agent.id] === 'online';
+      drawDesk(agent.gx, deskY);
+      drawChar(agent.gx, deskY, agent, isOnline, frame);
+      drawLabel(agent, deskY);
+      drawStatusDot(agent, deskY, isOnline);
+    });
+
+    // Ambient particles (data flowing)
+    for (let i = 0; i < 6; i++) {
+      const px2 = ((frame * 2 + i * 97) % W);
+      const py2 = 10 + Math.sin((frame + i * 40) * 0.05) * 8;
+      ctx.fillStyle = '#00d4aa15';
+      ctx.fillRect(px2, py2, 2, 2);
+    }
+
+    frame++;
+    requestAnimationFrame(render);
+  }
+
+  // Update from agent data when loaded
+  const origLoadAgents = window.loadAgents;
+  window.loadAgents = async function() {
+    await origLoadAgents();
+    agentsData.forEach(a => { agentStatuses[a.id] = a.status; });
+    const online = agentsData.filter(a => a.status === 'online').length;
+    const label = document.getElementById('office-status-label');
+    if (label) label.textContent = online + '/' + agentsData.length + ' agents online';
+  };
+
+  // Start with all online (default)
+  agents.forEach(a => { agentStatuses[a.id] = 'online'; });
+  render();
+})();
+
+// === INIT ===
+loadAll();
+
+// Auto-refresh every 5 minutes
+setInterval(loadAll, 5 * 60 * 1000);
+</script>
+</body>
+</html>

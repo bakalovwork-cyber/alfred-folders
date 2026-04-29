@@ -1,0 +1,84 @@
+{
+  "source": "Swipe file: TheraPetMD + PetLab (top-converting pet advertorials)",
+  "headline_patterns": [
+    "Dogs all across [COUNTRY] silently cope with [PROBLEM]. See why over [NUMBER] owners have turned to this new [PRODUCT] for help.",
+    "Every [TIME], another [AUDIENCE] buys this [ADJECTIVE] [PRODUCT] – find out why.",
+    "From [BAD STATE] To [GOOD STATE]: Give Your [PET] The [BENEFIT] They Deserve!",
+    "[SHOCKING STAT]% of [AUDIENCE] [PROBLEM] And Get No Help",
+    "The [ADJECTIVE] [PRODUCT] That [NUMBER]+ [AUDIENCE] Are Quietly Switching To"
+  ],
+  "opening_hooks": [
+    "Start with a shocking statistic about how common the problem is but how little help pets get",
+    "Open with a specific social proof number ('2 million owners', 'every 12 seconds someone buys this')",
+    "Start with a relatable problem scenario a pet owner faces daily",
+    "Lead with a counterintuitive fact that reframes the problem"
+  ],
+  "required_sections": [
+    {
+      "name": "Problem Agitation",
+      "description": "List 6-9 specific symptoms/signs of the problem. Make each one feel painfully familiar. Use specific sensory details (cheesy odor, paw licking, grass eating)."
+    },
+    {
+      "name": "False Solutions",
+      "description": "List 4-6 things owners have already tried that don't work. Explain WHY each fails. This builds massive empathy and trust. Example: 'Adding More Litter Boxes – Won't fix stress-driven marking'."
+    },
+    {
+      "name": "Mechanism",
+      "description": "Explain HOW the product works at a biological/scientific level. Use terms like 'targets stress-response cells in the brain' or 'probiotic strains + prebiotic strains'. Makes the product feel credible and inevitable."
+    },
+    {
+      "name": "Social Proof at Scale",
+      "description": "Use specific large numbers: '300,000+ pet parents served', '5 million dogs worldwide', '#1 on Amazon'. Include Trustpilot or survey data with exact percentages ('84% of subscribers seeing results after 3 months')."
+    },
+    {
+      "name": "Testimonials",
+      "description": "Use 6-10 specific testimonials. Each must: have a real full name + location, describe a specific problem (not vague), describe a specific result with timeframe ('after one week'), feel slightly imperfect/human (not polished marketing speak)."
+    },
+    {
+      "name": "Competitive Comparison",
+      "description": "Show a comparison table: Our product vs Others. Categories: formula, duration, safety, guarantee, shipping. Make competitors look generic without naming them."
+    },
+    {
+      "name": "Pricing with Anchoring",
+      "description": "Show 3 tiers. Strike through original price. Show savings amount. Make middle tier the 'Best Seller'. Add free shipping to biggest package. Include subscription option with bigger discount."
+    },
+    {
+      "name": "Money Back Guarantee",
+      "description": "State it boldly: 'Try it for 30 days. If it doesn't work, return for a full refund — no questions asked.' Place before AND after pricing."
+    },
+    {
+      "name": "FAQ",
+      "description": "5-7 questions that address real objections: How many do I need? How long until results? Is it safe for other pets? Does it smell? Include practical usage instructions."
+    },
+    {
+      "name": "Trust Signals",
+      "description": "Media logos (as 'featured in'), vet endorsement, third-party reviews, money-back guarantee badge, specific customer count."
+    },
+    {
+      "name": "Legal Disclaimer",
+      "description": "Always include at bottom: 'This is an advertorial and not an actual news article. Results may vary. These statements have not been evaluated by the FDA. Consult your veterinarian.' This builds trust and prevents ad rejection."
+    }
+  ],
+  "cta_patterns": [
+    "STOP MY [PET]'S [PROBLEM]!",
+    "GET [DISCOUNT]% OFF NOW",
+    "YES — I WANT THIS FOR MY [PET]",
+    "CLAIM MY DISCOUNT",
+    "TRY [PRODUCT] RISK FREE"
+  ],
+  "statistics_techniques": [
+    "Use odd/specific numbers: '84%' not '80%', '67%' not '70%'",
+    "Add source qualifiers: 'Based on internal survey, n=300' — makes stats feel real",
+    "Time-based urgency without fake timers: 'Every 12 seconds another owner buys this'",
+    "Scale numbers: '5 million dogs worldwide', '300,000+ pet parents'"
+  ],
+  "testimonial_formula": "Name + Location + Specific problem they had + What they tried before + How long until results + Specific improvement noticed. Keep slightly imperfect grammar.",
+  "tone_notes": [
+    "Write like a concerned pet owner who found something that works and is telling friends",
+    "Use 'your dog' and 'your cat' — make it personal",
+    "Avoid clinical/corporate language — use plain English",
+    "Short paragraphs (2-3 sentences max for body copy)",
+    "Bold key phrases and statistics",
+    "Use em-dashes for rhythm — like this"
+  ]
+}

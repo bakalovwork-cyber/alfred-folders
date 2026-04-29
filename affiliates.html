@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>Affiliate Finder -- Alfred</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060608; --surface: #0c0c10; --surface-2: #111118;
+  --border: #1a1a24; --border-hover: #2a2a3a;
+  --text: #c8ccd4; --text-dim: #555566; --text-muted: #3a3a4a;
+  --accent: #00d4aa; --accent-dim: #00d4aa30; --accent-glow: #00d4aa18;
+  --red: #fb7185; --orange: #fb923c; --yellow: #fbbf24; --green: #22c55e; --blue: #60a5fa;
+  --mono: 'JetBrains Mono', 'SF Mono', monospace;
+  --sans: 'DM Sans', -apple-system, sans-serif;
+  --display: 'Space Grotesk', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+body::before { content: ''; position: fixed; top: -200px; left: -200px; width: 600px; height: 600px; background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%); pointer-events: none; z-index: 0; animation: drift 20s ease-in-out infinite; }
+@keyframes drift { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(100px, 50px); } 66% { transform: translate(-50px, 100px); } }
+
+.container { max-width: 960px; margin: 0 auto; padding: 32px 24px 80px; position: relative; z-index: 1; }
+h1 { font-family: var(--display); font-size: 28px; font-weight: 600; margin-bottom: 8px; }
+.subtitle { color: var(--text-dim); font-size: 14px; margin-bottom: 32px; }
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin-bottom: 20px; }
+.panel h2 { font-family: var(--display); font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+.panel-desc { color: var(--text-dim); font-size: 13px; margin-bottom: 24px; }
+
+.field { margin-bottom: 20px; }
+.field label { display: block; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); margin-bottom: 8px; }
+.field input, .field textarea, .field select { width: 100%; padding: 10px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--sans); font-size: 14px; outline: none; transition: border 0.2s; }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); }
+.field textarea { min-height: 60px; resize: vertical; }
+
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.btn { padding: 10px 24px; border-radius: 8px; font-family: var(--sans); font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+.btn-primary { background: var(--accent); color: #000; }
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+.btn-secondary:hover { border-color: var(--accent); }
+.btn-sm { font-size: 12px; padding: 6px 14px; }
+.btn-row { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+
+.loading { display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--surface-2); border-radius: 8px; font-size: 13px; color: var(--text-dim); }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error-msg { color: var(--red); font-size: 13px; margin-top: 8px; }
+
+/* Influencer cards */
+.inf-card { background: var(--surface-2); border: 2px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 14px; transition: border 0.2s; }
+.inf-card:hover { border-color: var(--border-hover); }
+.inf-card.selected { border-color: var(--accent); background: var(--accent-glow); }
+
+.inf-header { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.inf-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.inf-name { font-weight: 700; font-size: 15px; }
+.inf-handle { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+.inf-handle a { color: var(--accent); text-decoration: none; }
+
+.inf-stats { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+.inf-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 12px; }
+.inf-stat .s-label { font-family: var(--mono); font-size: 9px; text-transform: uppercase; color: var(--text-muted); }
+.inf-stat .s-value { font-weight: 700; font-size: 14px; }
+
+.inf-bio { font-size: 13px; color: var(--text-dim); line-height: 1.5; margin-bottom: 12px; }
+
+.inf-match { display: inline-block; padding: 3px 10px; border-radius: 12px; font-family: var(--mono); font-size: 11px; font-weight: 600; }
+.match-high { background: var(--green); color: #000; }
+.match-mid { background: var(--yellow); color: #000; }
+.match-low { background: var(--orange); color: #000; }
+
+.inf-reason { font-size: 12px; color: var(--text-dim); margin-top: 6px; }
+
+.inf-actions { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+/* DM Preview */
+.dm-preview { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-top: 12px; }
+.dm-preview .dm-to { font-family: var(--mono); font-size: 11px; color: var(--accent); margin-bottom: 8px; }
+.dm-preview .dm-body { font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+
+@media (max-width: 600px) {
+  .container { padding: 16px; }
+  .row-2 { grid-template-columns: 1fr; }
+  .inf-stats { gap: 8px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Affiliate Finder</h1>
+  <p class="subtitle">Find the perfect influencers for your brand and generate personalized outreach messages</p>
+
+  <!-- SEARCH -->
+  <div class="panel" id="search-panel">
+    <h2>Search Criteria</h2>
+    <p class="panel-desc">Enter your brand profile and target criteria to find matching affiliates.</p>
+
+    <div class="field">
+      <label>Your Instagram Profile</label>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="af-ig" placeholder="@yourbrand or https://instagram.com/yourbrand" style="flex:1">
+        <button class="btn btn-secondary btn-sm" id="btn-analyze-ig" onclick="analyzeMyIG()">Analyze Profile</button>
+      </div>
+    </div>
+
+    <div class="loading" id="ig-loading" style="display:none;margin-bottom:16px">
+      <div class="spinner"></div>
+      <span>Scraping your Instagram and generating suggestions...</span>
+    </div>
+
+    <div id="ig-suggestions" style="display:none;background:var(--accent-glow);border:1px solid var(--accent);border-radius:10px;padding:16px;margin-bottom:20px">
+      <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;color:var(--accent);margin-bottom:10px">AI Suggestions from your profile</div>
+      <div id="ig-sug-content" style="font-size:13px;line-height:1.6"></div>
+      <button class="btn btn-primary btn-sm" onclick="applySuggestions()" style="margin-top:10px">Apply All Suggestions</button>
+    </div>
+
+    <div class="field">
+      <label>Your Brand / Niche Description</label>
+      <textarea id="af-brand" placeholder="e.g., Natural pet supplements and hygiene products for dogs and cats. Premium quality, vet-approved, Bulgarian brand."></textarea>
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label>Target Country</label>
+        <select id="af-country">
+          <option value="Bulgaria">Bulgaria</option>
+          <option value="Romania">Romania</option>
+          <option value="Poland">Poland</option>
+          <option value="Germany">Germany</option>
+          <option value="United Kingdom">United Kingdom</option>
+          <option value="United States">United States</option>
+          <option value="France">France</option>
+          <option value="Italy">Italy</option>
+          <option value="Spain">Spain</option>
+          <option value="Netherlands">Netherlands</option>
+          <option value="Czech Republic">Czech Republic</option>
+          <option value="Hungary">Hungary</option>
+          <option value="Greece">Greece</option>
+          <option value="Serbia">Serbia</option>
+          <option value="Croatia">Croatia</option>
+          <option value="Turkey">Turkey</option>
+          <option value="Austria">Austria</option>
+          <option value="Belgium">Belgium</option>
+          <option value="Sweden">Sweden</option>
+          <option value="Portugal">Portugal</option>
+          <option value="Denmark">Denmark</option>
+          <option value="Finland">Finland</option>
+          <option value="Norway">Norway</option>
+          <option value="Ireland">Ireland</option>
+          <option value="Switzerland">Switzerland</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Message Language</label>
+        <select id="af-lang">
+          <option value="Bulgarian">Bulgarian</option>
+          <option value="Romanian">Romanian</option>
+          <option value="Polish">Polish</option>
+          <option value="English">English</option>
+          <option value="German">German</option>
+          <option value="French">French</option>
+          <option value="Italian">Italian</option>
+          <option value="Spanish">Spanish</option>
+          <option value="Turkish">Turkish</option>
+          <option value="Dutch">Dutch</option>
+          <option value="Greek">Greek</option>
+          <option value="Serbian">Serbian</option>
+          <option value="Croatian">Croatian</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label>Niche Keywords / Hashtags</label>
+        <input type="text" id="af-hashtags" placeholder="#pets #dogs #petcare #naturalproducts">
+      </div>
+      <div class="field">
+        <label>Follower Range</label>
+        <select id="af-size">
+          <option value="all">All sizes</option>
+          <option value="nano">Nano (500-5K)</option>
+          <option value="micro">Micro (5K-30K)</option>
+          <option value="mid">Mid-tier (30K-200K)</option>
+          <option value="macro">Macro (200K+)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Affiliate Offer Details (for the outreach message)</label>
+      <textarea id="af-offer" placeholder="e.g., 15% commission on sales, free product samples, unique discount code for their audience, monthly bonuses for top performers" style="min-height:50px"></textarea>
+    </div>
+
+    <div id="search-error" class="error-msg"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-search" onclick="searchAffiliates()">Find Affiliates</button>
+    </div>
+
+    <div class="loading" id="search-loading" style="display:none;margin-top:16px">
+      <div class="spinner"></div>
+      <span>Searching for matching influencers and analyzing profiles...</span>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="panel" id="results-panel" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h2>Found Affiliates</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="generateAllMessages()">Generate All Messages</button>
+        <button class="btn btn-secondary btn-sm" onclick="resetSearch()">New Search</button>
+      </div>
+    </div>
+
+    <div id="results-list"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="panel" id="history-panel">
+    <h2>Search History</h2>
+    <div id="af-history"></div>
+  </div>
+</div>
+
+<script>
+var affiliateResults = [];
+var generatedMessages = {};
+var igSuggestions = null;
+
+// Analyze Instagram profile
+async function analyzeMyIG() {
+  var ig = document.getElementById('af-ig').value.trim();
+  if (!ig) return;
+  var loading = document.getElementById('ig-loading');
+  var sugBox = document.getElementById('ig-suggestions');
+  loading.style.display = 'flex';
+  sugBox.style.display = 'none';
+  document.getElementById('btn-analyze-ig').disabled = true;
+
+  try {
+    var resp = await fetch('/api/affiliates/analyze-profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ instagram: ig }),
+    });
+    var data = await resp.json();
+    if (data.error) throw new Error(data.error);
+
+    igSuggestions = data;
+    var html = '';
+    if (data.brand_description) html += '<div style="margin-bottom:8px"><strong>Brand description:</strong> ' + data.brand_description + '</div>';
+    if (data.hashtags) html += '<div style="margin-bottom:8px"><strong>Suggested hashtags:</strong> ' + data.hashtags + '</div>';
+    if (data.niche) html += '<div style="margin-bottom:8px"><strong>Niche:</strong> ' + data.niche + '</div>';
+    if (data.audience) html += '<div style="margin-bottom:8px"><strong>Target audience:</strong> ' + data.audience + '</div>';
+    if (data.vibe) html += '<div><strong>Brand vibe:</strong> ' + data.vibe + '</div>';
+
+    document.getElementById('ig-sug-content').innerHTML = html;
+    sugBox.style.display = 'block';
+  } catch(e) {
+    document.getElementById('search-error').textContent = 'Profile analysis failed: ' + e.message;
+  } finally {
+    loading.style.display = 'none';
+    document.getElementById('btn-analyze-ig').disabled = false;
+  }
+}
+
+function applySuggestions() {
+  if (!igSuggestions) return;
+  if (igSuggestions.brand_description) document.getElementById('af-brand').value = igSuggestions.brand_description;
+  if (igSuggestions.hashtags) document.getElementById('af-hashtags').value = igSuggestions.hashtags;
+}
+
+async function searchAffiliates() {
+  var ig = document.getElementById('af-ig').value.trim();
+  var brand = document.getElementById('af-brand').value.trim();
+  var country = document.getElementById('af-country').value;
+  var lang = document.getElementById('af-lang').value;
+  var hashtags = document.getElementById('af-hashtags').value.trim();
+  var size = document.getElementById('af-size').value;
+  var offer = document.getElementById('af-offer').value.trim();
+  var error = document.getElementById('search-error');
+  error.textContent = '';
+
+  if (!brand && !ig) { error.textContent = 'Enter your brand description or Instagram profile.'; return; }
+
+  document.getElementById('search-loading').style.display = 'flex';
+  document.getElementById('btn-search').disabled = true;
+
+  try {
+    var resp = await fetch('/api/affiliates/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ instagram: ig, brand: brand, country: country, language: lang, hashtags: hashtags, size: size, offer: offer }),
+    });
+    var data = await resp.json();
+    if (data.error) throw new Error(data.error);
+
+    affiliateResults = data.affiliates || [];
+    generatedMessages = {};
+    renderResults();
+    document.getElementById('results-panel').style.display = 'block';
+    document.getElementById('results-panel').scrollIntoView({ behavior: 'smooth' });
+    loadHistory();
+  } catch(e) {
+    error.textContent = e.message;
+  } finally {
+    document.getElementById('search-loading').style.display = 'none';
+    document.getElementById('btn-search').disabled = false;
+  }
+}
+
+function renderResults() {
+  var list = document.getElementById('results-list');
+  list.innerHTML = affiliateResults.map(function(inf, i) {
+    var matchClass = inf.match_score >= 8 ? 'match-high' : inf.match_score >= 5 ? 'match-mid' : 'match-low';
+    var matchLabel = inf.match_score >= 8 ? 'Great match' : inf.match_score >= 5 ? 'Good match' : 'Possible match';
+    var initial = (inf.name || '?')[0].toUpperCase();
+
+    return '<div class="inf-card" id="inf-' + i + '">' +
+      '<div class="inf-header">' +
+        '<div class="inf-avatar">' + initial + '</div>' +
+        '<div>' +
+          '<div class="inf-name">' + (inf.name || 'Unknown') + '</div>' +
+          '<div class="inf-handle"><a href="https://instagram.com/' + (inf.username || '').replace('@', '') + '" target="_blank">@' + (inf.username || '').replace('@', '') + '</a></div>' +
+        '</div>' +
+        '<div style="margin-left:auto"><span class="inf-match ' + matchClass + '">' + (inf.match_score || 0) + '/10 ' + matchLabel + '</span></div>' +
+      '</div>' +
+      '<div class="inf-stats">' +
+        '<div class="inf-stat"><div class="s-label">Followers</div><div class="s-value">' + (inf.followers || '?') + '</div></div>' +
+        '<div class="inf-stat"><div class="s-label">Engagement</div><div class="s-value">' + (inf.engagement || '?') + '</div></div>' +
+        '<div class="inf-stat"><div class="s-label">Niche</div><div class="s-value">' + (inf.niche || '?') + '</div></div>' +
+        '<div class="inf-stat"><div class="s-label">Country</div><div class="s-value">' + (inf.country || '?') + '</div></div>' +
+      '</div>' +
+      '<div class="inf-bio">' + (inf.bio || '') + '</div>' +
+      '<div class="inf-reason"><strong>Why:</strong> ' + (inf.match_reason || '') + '</div>' +
+      '<div class="inf-actions">' +
+        '<button class="btn btn-primary btn-sm" onclick="generateMessage(' + i + ')">Generate DM</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="window.open(\'https://instagram.com/' + (inf.username || '').replace('@', '') + '\', \'_blank\')">View Profile</button>' +
+      '</div>' +
+      '<div id="dm-' + i + '"></div>' +
+    '</div>';
+  }).join('');
+
+  if (!affiliateResults.length) {
+    list.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-dim)">No affiliates found. Try different keywords or country.</div>';
+  }
+}
+
+async function generateMessage(index) {
+  var inf = affiliateResults[index];
+  var dmDiv = document.getElementById('dm-' + index);
+  dmDiv.innerHTML = '<div class="loading" style="margin-top:12px"><div class="spinner"></div><span>Writing personalized message...</span></div>';
+
+  try {
+    var resp = await fetch('/api/affiliates/message', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        influencer: inf,
+        brand: document.getElementById('af-brand').value.trim(),
+        instagram: document.getElementById('af-ig').value.trim(),
+        language: document.getElementById('af-lang').value,
+        offer: document.getElementById('af-offer').value.trim(),
+      }),
+    });
+    var data = await resp.json();
+    if (data.error) throw new Error(data.error);
+
+    generatedMessages[index] = data.message;
+    dmDiv.innerHTML = '<div class="dm-preview">' +
+      '<div class="dm-to">DM to @' + (inf.username || '').replace('@', '') + '</div>' +
+      '<div class="dm-body">' + (data.message || '') + '</div>' +
+      '<div style="margin-top:10px;display:flex;gap:8px">' +
+        '<button class="btn btn-secondary btn-sm" onclick="copyDM(' + index + ')">Copy Message</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="generateMessage(' + index + ')">Regenerate</button>' +
+      '</div>' +
+    '</div>';
+  } catch(e) {
+    dmDiv.innerHTML = '<div class="error-msg">' + e.message + '</div>';
+  }
+}
+
+async function generateAllMessages() {
+  for (var i = 0; i < affiliateResults.length; i++) {
+    await generateMessage(i);
+  }
+}
+
+function copyDM(index) {
+  if (generatedMessages[index]) {
+    navigator.clipboard.writeText(generatedMessages[index]);
+  }
+}
+
+function resetSearch() {
+  document.getElementById('results-panel').style.display = 'none';
+  affiliateResults = [];
+  generatedMessages = {};
+  window.scrollTo(0, 0);
+}
+
+// History
+async function loadHistory() {
+  try {
+    var resp = await fetch('/api/affiliates/history');
+    var data = await resp.json();
+    var list = document.getElementById('af-history');
+    if (!data.history || !data.history.length) {
+      list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text-dim)">No searches yet.</div>';
+      return;
+    }
+    list.innerHTML = data.history.slice(-10).reverse().map(function(h) {
+      var date = h.created ? h.created.split('T')[0] : '';
+      return '<div class="history-item" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer" onclick="loadHistorySearch(\'' + h.id + '\')">' +
+        '<div><div style="font-weight:600;font-size:14px">' + (h.country || '') + ' -- ' + (h.hashtags || '') + '</div>' +
+        '<div style="font-size:11px;color:var(--text-dim);font-family:var(--mono);margin-top:2px">' + (h.count || 0) + ' affiliates found &middot; ' + date + '</div></div>' +
+      '</div>';
+    }).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function loadHistorySearch(id) {
+  try {
+    var resp = await fetch('/api/affiliates/history/' + id);
+    var data = await resp.json();
+    if (data.affiliates) {
+      affiliateResults = data.affiliates;
+      generatedMessages = {};
+      renderResults();
+      document.getElementById('results-panel').style.display = 'block';
+      document.getElementById('results-panel').scrollIntoView({ behavior: 'smooth' });
+    }
+  } catch(e) { console.error(e); }
+}
+
+loadHistory();
+</script>
+</body>
+</html>

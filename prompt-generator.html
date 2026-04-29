@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Generator | Alfred</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #060608;
+  --surface: #0c0c10;
+  --surface2: #111118;
+  --surface3: #1a1a24;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.10);
+  --accent: #00d4aa;
+  --accent-dark: #00b892;
+  --accent-glow: rgba(0,212,170,0.12);
+  --text: #c8ccd4;
+  --muted: #555566;
+  --white: #f0f0f0;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  top: -300px; left: 50%;
+  transform: translateX(-50%);
+  width: 800px; height: 600px;
+  background: radial-gradient(ellipse, rgba(0,180,150,0.08) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── WIZARD LAYOUT ── */
+.wizard {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── BRANDING ── */
+.branding { text-align: center; margin-bottom: 32px; }
+.dot-row { display: flex; gap: 6px; align-items: center; justify-content: center; margin-bottom: 6px; }
+.dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 8px var(--accent); }
+.brand-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); font-weight: 500; margin-bottom: 6px; }
+.branding h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(28px, 5vw, 42px); font-weight: 600; color: var(--white); }
+.branding h1 em { font-style: normal; color: var(--accent); font-weight: 400; }
+
+/* ── STEP INDICATOR ── */
+.step-indicator { display: flex; align-items: center; justify-content: center; margin-bottom: 40px; }
+.step-dot {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px;
+  transition: color 0.2s;
+}
+.step-dot span {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 500; transition: all 0.2s;
+}
+.step-dot.active { color: var(--white); }
+.step-dot.active span { background: var(--accent); border-color: var(--accent); color: var(--white); }
+.step-dot.completed span { background: var(--accent); border-color: var(--accent); color: var(--white); }
+.step-line { width: 40px; height: 1px; background: var(--border2); margin: 0 10px; }
+
+/* ── STEPS ── */
+.step { display: none; animation: fadeUp 0.3s ease; }
+.step.active { display: block; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── PANEL HEADERS ── */
+.panel-header { margin-bottom: 28px; }
+.mode-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+}
+.mode-tag::before { content: ''; width: 20px; height: 1px; background: var(--accent); }
+.panel-header h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 400; color: var(--white); line-height: 1.1; margin-bottom: 8px;
+}
+.panel-header h2 em { font-style: italic; color: var(--accent); }
+.panel-header p { font-size: 13px; color: var(--muted); font-weight: 300; line-height: 1.6; }
+
+/* ── FORM ELEMENTS ── */
+.section-label {
+  font-size: 9px; font-weight: 500; letter-spacing: 0.25em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 9px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.field input, .field textarea, .field select {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 11px 14px;
+  color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 13px; font-weight: 300; outline: none;
+  transition: border-color 0.2s; width: 100%; -webkit-appearance: none;
+}
+.field select {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b6d7d' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px;
+}
+.field select option { background: #1a1b26; }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: rgba(0,212,170,0.45); }
+.field textarea { resize: vertical; min-height: 85px; line-height: 1.65; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.grid-1 { margin-bottom: 10px; }
+
+/* ── BUTTONS ── */
+.btn-primary {
+  width: 100%; padding: 15px; background: var(--accent); border: none; border-radius: 9px;
+  color: white; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500;
+  letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer; transition: all 0.2s;
+  margin-top: 12px; position: relative; overflow: hidden;
+}
+.btn-primary::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 60%); }
+.btn-primary:hover { background: var(--accent-dark); box-shadow: 0 0 32px rgba(0,212,170,0.3); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-inner { display: flex; align-items: center; justify-content: center; gap: 8px; position: relative; }
+.spinner { width: 13px; height: 13px; border: 2px solid rgba(255,255,255,0.25); border-top-color: white; border-radius: 50%; animation: spin 0.65s linear infinite; display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.btn-secondary {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 7px; padding: 10px 18px; color: var(--muted);
+  font-family: 'DM Sans', sans-serif; font-size: 12px; cursor: pointer;
+  transition: all 0.2s; font-weight: 400;
+}
+.btn-secondary:hover { color: var(--white); border-color: rgba(255,255,255,0.2); }
+
+
+.step-buttons { display: flex; gap: 12px; margin-top: 24px; }
+.step-next { flex: 1; }
+
+
+/* ── API SECTION ── */
+.api-hint { font-size: 10px; color: var(--muted); margin-top: 4px; font-weight: 300; }
+.api-hint a { text-decoration: none; }
+.api-hint a:hover { text-decoration: underline; }
+.api-saved { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-bottom: 16px; padding: 10px 14px; background: var(--surface); border-radius: 8px; border: 1px solid var(--border); }
+.btn-link { background: none; border: none; color: var(--accent); font-family: 'DM Sans', sans-serif; font-size: 11px; cursor: pointer; text-decoration: underline; }
+
+/* ── ERROR ── */
+.error-msg { background: rgba(0,212,170,0.06); border: 1px solid rgba(0,212,170,0.2); border-radius: 8px; padding: 12px; color: #fb7185; font-size: 12px; margin-bottom: 12px; font-weight: 300; }
+
+/* ── IMAGE GRID ── */
+.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.image-thumb {
+  position: relative; border-radius: 8px; overflow: hidden;
+  border: 2px solid transparent; cursor: pointer;
+  aspect-ratio: 1; background: var(--surface);
+  transition: border-color 0.2s;
+}
+.image-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.image-thumb:hover { border-color: rgba(0,212,170,0.3); }
+.image-thumb.selected { border-color: var(--accent); }
+.image-thumb.selected::after {
+  content: '';
+  position: absolute; top: 6px; right: 6px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+.img-error { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 10px; color: var(--muted); text-align: center; padding: 8px; }
+
+/* ── UPLOAD ZONE ── */
+.upload-zone {
+  border: 1.5px dashed rgba(255,255,255,0.1); border-radius: 10px;
+  background: var(--surface); padding: 24px 20px; text-align: center;
+  cursor: pointer; transition: all 0.2s;
+}
+.upload-zone:hover, .upload-zone.dragover { border-color: rgba(0,212,170,0.45); background: var(--surface2); }
+.upload-zone input[type="file"] { display: none; }
+.upload-icon { font-size: 22px; margin-bottom: 6px; opacity: 0.35; display: block; }
+.upload-title { font-size: 12px; font-weight: 500; color: var(--white); margin-bottom: 2px; }
+.upload-sub { font-size: 11px; color: var(--muted); font-weight: 300; }
+.upload-sub span { color: var(--accent); }
+
+/* ── RESULTS ── */
+.copy-all {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 7px; padding: 8px 20px; color: var(--muted);
+  font-family: 'DM Sans', sans-serif; font-size: 11px; cursor: pointer;
+  transition: all 0.2s; margin-bottom: 16px; display: inline-block;
+}
+.copy-all:hover { color: var(--white); border-color: rgba(255,255,255,0.2); }
+.copy-all.copied { color: var(--accent); border-color: rgba(0,212,170,0.4); }
+
+.result-section {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; margin-bottom: 10px; overflow: hidden;
+}
+.result-header {
+  padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;
+  cursor: pointer; transition: background 0.15s;
+}
+.result-header:hover { background: rgba(255,255,255,0.02); }
+.result-title {
+  font-size: 12px; font-weight: 500; color: var(--white);
+  display: flex; align-items: center; gap: 8px;
+}
+.result-title::before {
+  content: ''; width: 5px; height: 5px; background: var(--accent);
+  border-radius: 50%; box-shadow: 0 0 8px var(--accent); flex-shrink: 0;
+}
+.copy-btn {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 5px 12px; color: var(--muted);
+  font-family: 'DM Sans', sans-serif; font-size: 10px; cursor: pointer;
+  transition: all 0.2s; flex-shrink: 0;
+}
+.copy-btn:hover { color: var(--white); border-color: rgba(255,255,255,0.2); }
+.copy-btn.copied { color: var(--accent); border-color: rgba(0,212,170,0.4); }
+.result-body {
+  padding: 0 18px 18px; font-size: 13px; font-weight: 300;
+  line-height: 1.85; color: var(--text); white-space: pre-wrap; word-break: break-word;
+}
+.result-body.collapsed { display: none; padding: 0; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 600px) {
+  .wizard { padding: 20px 16px 60px; }
+  .grid-2 { grid-template-columns: 1fr; }
+  .image-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  .step-dot { font-size: 9px; }
+  .step-dot span { width: 22px; height: 22px; font-size: 10px; }
+  .step-line { width: 20px; }
+  .panel-header h2 { font-size: 24px; }
+  .step-buttons { flex-direction: column-reverse; }
+}
+</style>
+</head>
+<body>
+
+<div class="wizard">
+  <!-- Branding -->
+  <div class="branding">
+    <div class="dot-row"><div class="dot"></div><div class="dot"></div></div>
+    <div class="brand-label">Alfred</div>
+    <h1>Prompt <em>Generator</em></h1>
+  </div>
+
+  <!-- Step Indicator -->
+  <div class="step-indicator">
+    <div class="step-dot active" data-step="1"><span>1</span> Scan</div>
+    <div class="step-line"></div>
+    <div class="step-dot" data-step="2"><span>2</span> Images</div>
+    <div class="step-line"></div>
+    <div class="step-dot" data-step="3"><span>3</span> Details</div>
+    <div class="step-line"></div>
+    <div class="step-dot" data-step="4"><span>4</span> Results</div>
+  </div>
+
+  <!-- ══ STEP 1: SCAN PRODUCT ══ -->
+  <div class="step active" id="step-1">
+    <div class="panel-header">
+      <div class="mode-tag">Step 01</div>
+      <h2>Scan <em>Product</em></h2>
+      <p>Paste your product page URL and we'll extract everything automatically.</p>
+    </div>
+
+    <div class="field" style="margin-bottom: 16px">
+      <label>Product URL</label>
+      <input type="url" id="productUrl" placeholder="https://example.com/products/your-product">
+    </div>
+
+    <div id="apiSection">
+      <div class="field" style="margin-bottom: 8px">
+        <label>Anthropic API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-...">
+        <div class="api-hint">Stored locally in your browser. Never sent anywhere except Anthropic. <a href="https://console.anthropic.com/settings/keys" target="_blank" style="color:var(--accent)">Get your key here</a></div>
+      </div>
+    </div>
+    <div class="api-saved" id="apiSaved" style="display:none">
+      <span style="color:var(--accent)">*</span>
+      <span>API key saved</span>
+      <button class="btn-link" onclick="showApiKey()">Change</button>
+    </div>
+
+    <div class="error-msg" id="step1Error" style="display:none"></div>
+
+    <button class="btn-primary" id="btnScan" onclick="scanProduct()">
+      <div class="btn-inner"><div class="spinner" id="spinScan"></div><span id="btnScanText">Scan Product</span></div>
+    </button>
+  </div>
+
+  <!-- ══ STEP 2: PICK IMAGES ══ -->
+  <div class="step" id="step-2">
+    <div class="panel-header">
+      <div class="mode-tag">Step 02</div>
+      <h2>Pick <em>Images</em></h2>
+      <p>Select the product images you want to use. We've pre-selected the best ones.</p>
+    </div>
+
+    <div class="image-grid" id="imageGrid"></div>
+
+    <div class="upload-zone" id="uploadZoneExtra" style="margin-top: 16px">
+      <input type="file" id="fileInputExtra" accept="image/*" multiple>
+      <span class="upload-icon">+</span>
+      <div class="upload-title">Upload additional images</div>
+      <div class="upload-sub">or <span>drag & drop</span></div>
+    </div>
+
+    <div class="step-buttons">
+      <button class="btn-secondary" onclick="goToStep(1)">Back</button>
+      <button class="btn-primary step-next" id="btnContinueImages" onclick="continueToDetails()" disabled>
+        <div class="btn-inner"><span>Continue</span></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ STEP 3: REVIEW DETAILS ══ -->
+  <div class="step" id="step-3">
+    <div class="panel-header">
+      <div class="mode-tag">Step 03</div>
+      <h2>Review <em>Details</em></h2>
+      <p>We've auto-filled everything from your product page. Edit anything that needs fixing.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>Product Name</label><input type="text" id="detName" placeholder="e.g. Gel Polish No.42 Red"></div>
+      <div class="field"><label>Product Type</label><input type="text" id="detType" placeholder="e.g. nail gel polish, serum"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Colors / Finish</label><input type="text" id="detColors" placeholder="e.g. deep red, glossy finish"></div>
+      <div class="field"><label>Mood / Vibe</label>
+        <select id="detMood">
+          <option value="">-- Select mood --</option>
+          <option>Luxury & Elegant</option><option>Fresh & Clean</option>
+          <option>Bold & Edgy</option><option>Soft & Feminine</option>
+          <option>Natural & Organic</option><option>Dark & Moody</option>
+          <option>Playful & Colorful</option><option>Minimal & Modern</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-1"><div class="field"><label>Additional Context</label><textarea id="detContext" placeholder="Target audience, season, brand style, USPs..."></textarea></div></div>
+
+    <div class="section-label" style="margin-top: 20px">Meta Ad Options <span style="color:var(--muted);text-transform:none;letter-spacing:0;font-size:9px">(optional)</span></div>
+    <div class="grid-2">
+      <div class="field"><label>Language</label>
+        <select id="detLang">
+          <option value="English">English</option>
+          <option value="Bulgarian">Bulgarian</option>
+        </select>
+      </div>
+      <div class="field"><label>Target Audience</label><input type="text" id="detAudience" placeholder="e.g. women 25-40, nail artists"></div>
+    </div>
+    <div class="grid-1"><div class="field"><label>Key Benefit</label><input type="text" id="detBenefit" placeholder="e.g. long-lasting, easy application"></div></div>
+
+    <div class="error-msg" id="step3Error" style="display:none"></div>
+
+    <div class="step-buttons">
+      <button class="btn-secondary" onclick="goBackFromStep3()">Back</button>
+      <button class="btn-primary step-next" id="btnGenerate" onclick="generatePrompts()">
+        <div class="btn-inner"><div class="spinner" id="spinGenerate"></div><span id="btnGenerateText">Generate Prompts</span></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ STEP 4: RESULTS ══ -->
+  <div class="step" id="step-4">
+    <div class="panel-header">
+      <div class="mode-tag">Step 04</div>
+      <h2>Your <em>Prompts</em></h2>
+      <p>Full creative package ready. Copy individual sections or everything at once.</p>
+    </div>
+
+    <button class="copy-all" id="copyAllBtn" onclick="copyAll()">Copy All</button>
+
+    <div id="resultsContainer"></div>
+
+    <div class="step-buttons" style="margin-top: 32px">
+      <button class="btn-secondary" onclick="startOver()">Start Over</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+const state = {
+  step: 1,
+  apiKey: '',
+  url: '',
+  scrapedMarkdown: '',
+  scrapedData: null,
+  images: [],
+  productDetails: null,
+  results: '',
+  parsedSections: []
+};
+
+// ══════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════
+function goToStep(n) {
+  state.step = n;
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step-' + n).classList.add('active');
+  document.querySelectorAll('.step-dot').forEach(d => {
+    const ds = parseInt(d.dataset.step);
+    d.classList.remove('active', 'completed');
+    if (ds === n) d.classList.add('active');
+    else if (ds < n) d.classList.add('completed');
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ══════════════════════════════════════════════════════
+// API KEY (user-supplied, stored in localStorage)
+// ══════════════════════════════════════════════════════
+function loadApiKey() {
+  const k = localStorage.getItem('pg_api_key');
+  if (k) {
+    state.apiKey = k;
+    document.getElementById('apiKeyInput').value = k;
+    document.getElementById('apiSection').style.display = 'none';
+    document.getElementById('apiSaved').style.display = 'flex';
+  }
+}
+
+function showApiKey() {
+  document.getElementById('apiSection').style.display = 'block';
+  document.getElementById('apiSaved').style.display = 'none';
+  document.getElementById('apiKeyInput').focus();
+}
+
+function saveApiKey() {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  if (!k.startsWith('sk-ant-')) return false;
+  state.apiKey = k;
+  localStorage.setItem('pg_api_key', k);
+  document.getElementById('apiSection').style.display = 'none';
+  document.getElementById('apiSaved').style.display = 'flex';
+  return true;
+}
+
+function getKey() {
+  return state.apiKey || document.getElementById('apiKeyInput').value.trim();
+}
+
+// ══════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function hideError(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+function setLoading(btnId, spinId, textId, loading, text) {
+  document.getElementById(btnId).disabled = loading;
+  document.getElementById(spinId).style.display = loading ? 'block' : 'none';
+  document.getElementById(textId).textContent = text;
+}
+
+// ══════════════════════════════════════════════════════
+// CLAUDE API
+// ══════════════════════════════════════════════════════
+async function callClaude(systemPrompt, userContent, maxTokens = 2000) {
+  const key = getKey();
+  if (!key.startsWith('sk-ant-')) throw new Error('Please enter a valid Anthropic API key.');
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: maxTokens,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userContent }]
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.error?.message || 'API error ' + res.status);
+  }
+  const data = await res.json();
+  return data.content?.[0]?.text || '';
+}
+
+// ══════════════════════════════════════════════════════
+// SYSTEM PROMPT
+// ══════════════════════════════════════════════════════
+const CORE_SYSTEM = `You are an expert Nano Banana Pro prompt engineer and creative director specializing in AI-generated content for e-commerce brands.
+
+NANO BANANA PRO CORE RULES:
+- Structure prompts as: [SUBJECT] + [SETTING/SURFACE] + [LIGHTING] + [CAMERA/LENS] + [MOOD] + [QUALITY TAGS]
+- Always specify lighting explicitly — never vague
+- Always include camera/lens: "Sony A7R IV, 85mm f/1.4, shallow depth of field"
+- Always describe surface and background: material, texture, color
+- Describe colors precisely: "deep burgundy red" not "red"
+- Include shadows and reflections: "soft shadow beneath", "subtle reflection on marble"
+- For packshots: label orientation, cap on/off, any liquid or condensation
+- If product image provided: analyze shape, packaging style, label design, color, finish, size, and distinctive features. Always include "Use the provided product image as a visual reference" explicitly in the prompt. Describe the product in precise visual detail so Nano Banana Pro renders it accurately. If the packaging has a label with text or a logo, always add: "label text must be sharp, legible, and accurately reproduced" — describe the label layout, font style, and color. Never allow label text to be blurry, distorted, or invented.
+- End every still prompt with comma-separated quality/style tags
+- After every still prompt, add: "Negative prompt: [tailored exclusions for that shot type and product]"
+
+SHOT TYPE EXPERTISE:
+HIGH-END: Editorial luxury. Studio strobes, softboxes, rim lighting. Marble/metal/glass/velvet. 85-100mm, f/1.8-2.8. Tags: luxury product photography, editorial, commercial studio shot, Vogue-style.
+LO-FI UGC: Authentic, slightly imperfect. Window light, warm indoor. Wooden tables, bedsheets, tiles. "Shot on iPhone", vertical, natural bokeh, slight flare. Off-center framing. Tags: UGC style, authentic, lifestyle product photo, social media ready.
+CAMPAIGN: Story-driven, emotional. Cinematic lighting, color gels. 35-50mm, anamorphic feel. Real locations or styled sets. Tags: campaign photography, lifestyle editorial, cinematic, brand storytelling.
+ABSTRACT: Surreal, conceptual. Impossible physics, macro close-ups, liquid art, color explosions. Dramatic colored lighting. Tags: surreal product art, conceptual photography, fine art commercial, avant-garde.
+
+KLING 3.0 RULES:
+- Stay STRICTLY under 2,500 characters
+- Add camera movement, motion logic for every element, timing cues
+- Keep product perfectly stable and sharp — only environment and camera move
+- End with: "cinematic motion, smooth camera, photorealistic, 4K, professional product video"`;
+
+// ══════════════════════════════════════════════════════
+// STEP 1: SCAN PRODUCT
+// ══════════════════════════════════════════════════════
+async function scanProduct() {
+  hideError('step1Error');
+  const url = document.getElementById('productUrl').value.trim();
+  if (!url || (!url.startsWith('http://') && !url.startsWith('https://'))) {
+    showError('step1Error', 'Please enter a valid URL starting with http:// or https://');
+    return;
+  }
+
+  const key = getKey();
+  if (!key.startsWith('sk-ant-')) {
+    showError('step1Error', 'Please enter your Anthropic API key to continue.');
+    return;
+  }
+  saveApiKey();
+
+
+  state.url = url;
+  setLoading('btnScan', 'spinScan', 'btnScanText', true, 'Scanning product page...');
+
+  try {
+    // Fetch via Jina Reader (URL appended raw, not encoded)
+    let markdown;
+    try {
+      const jinaRes = await fetch('https://r.jina.ai/' + url);
+      if (!jinaRes.ok) throw new Error('Jina returned ' + jinaRes.status);
+      markdown = await jinaRes.text();
+    } catch (e) {
+      // Jina failed -- manual mode
+      setLoading('btnScan', 'spinScan', 'btnScanText', false, 'Scan Product');
+      showError('step1Error', 'Could not scan this page. Redirecting to manual entry...');
+      state.images = [];
+      state.scrapedData = null;
+      state.productDetails = { name: '', type: '', colors: '', mood: '', context: '', language: 'English', audience: '', benefit: '' };
+      setTimeout(() => { hideError('step1Error'); goToStep(3); populateStep3(); }, 1500);
+      return;
+    }
+
+    state.scrapedMarkdown = markdown;
+
+    // Extract image URLs from markdown
+    const imgRegex = /!\[[^\]]*\]\(([^)]+)\)/g;
+    const rawImageUrls = [];
+    let match;
+    while ((match = imgRegex.exec(markdown)) !== null) {
+      const imgUrl = match[1];
+      if (imgUrl.match(/\.(jpg|jpeg|png|webp|gif|avif)/i) && !imgUrl.match(/icon|favicon|logo|badge|pixel|tracking|spacer/i)) {
+        rawImageUrls.push(imgUrl);
+      }
+    }
+    // Also find plain image URLs
+    const plainImgRegex = /https?:\/\/[^\s"'<>)]+\.(jpg|jpeg|png|webp|avif)/gi;
+    while ((match = plainImgRegex.exec(markdown)) !== null) {
+      if (!rawImageUrls.includes(match[0]) && !match[0].match(/icon|favicon|logo|badge|pixel|tracking|spacer/i)) {
+        rawImageUrls.push(match[0]);
+      }
+    }
+    const uniqueImageUrls = [...new Set(rawImageUrls)];
+
+    // Claude extraction
+    setLoading('btnScan', 'spinScan', 'btnScanText', true, 'Analyzing product...');
+
+    const extractPrompt = `You are a product data extraction assistant. Analyze this product page content and extract structured information.
+
+Respond ONLY with valid JSON, no markdown, no backticks, no preamble:
+{
+  "name": "product name",
+  "type": "product category/type (e.g. gel polish, serum, candle)",
+  "colors": "colors and finish description",
+  "mood": "one of: Luxury & Elegant, Fresh & Clean, Bold & Edgy, Soft & Feminine, Natural & Organic, Dark & Moody, Playful & Colorful, Minimal & Modern",
+  "description": "2-3 sentence product description excerpt",
+  "rankedImageIndices": [0, 2, 1]
+}
+
+The rankedImageIndices array should rank the image URLs below by relevance as product shots. Put the best product-only shots first (clean backgrounds, product focus, multiple angles). Put lifestyle banners, UI elements, and decorative images last. Only include indices of images worth showing. Use URL patterns and filenames to judge (e.g. "product", "main" = good; "banner", "slide", "hero" = deprioritize).
+
+IMAGE URLS FOUND (${uniqueImageUrls.length}):
+${uniqueImageUrls.map((u, i) => i + ': ' + u).join('\n')}`;
+
+    const extractResult = await callClaude(
+      'You extract product data from scraped web pages. Always respond with valid JSON only.',
+      extractPrompt + '\n\nPAGE CONTENT:\n' + markdown.substring(0, 12000)
+    );
+
+    let parsed;
+    try {
+      parsed = JSON.parse(extractResult.replace(/```json|```/g, '').trim());
+    } catch (e) {
+      throw new Error('Failed to parse product data. Try again.');
+    }
+
+    state.scrapedData = { ...parsed, imageUrls: uniqueImageUrls };
+
+    // Build images array
+    const ranked = (parsed.rankedImageIndices || []).slice(0, 4);
+    state.images = uniqueImageUrls.map((url, i) => ({
+      url,
+      proxied: 'https://images.weserv.nl/?url=' + encodeURIComponent(url) + '&default=1',
+      selected: ranked.includes(i),
+      uploaded: false,
+      base64: null,
+      name: url.split('/').pop().split('?')[0] || 'image-' + i,
+      type: null
+    }));
+
+    state.productDetails = {
+      name: parsed.name || '',
+      type: parsed.type || '',
+      colors: parsed.colors || '',
+      mood: parsed.mood || '',
+      context: parsed.description || '',
+      language: 'English',
+      audience: '',
+      benefit: ''
+    };
+
+    setLoading('btnScan', 'spinScan', 'btnScanText', false, 'Scan Product');
+
+    if (state.images.length === 0) {
+      goToStep(3);
+      populateStep3();
+    } else {
+      goToStep(2);
+      populateStep2();
+    }
+
+  } catch (e) {
+    showError('step1Error', 'Error: ' + e.message);
+    setLoading('btnScan', 'spinScan', 'btnScanText', false, 'Scan Product');
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// STEP 2: IMAGE SELECTION
+// ══════════════════════════════════════════════════════
+function populateStep2() {
+  const grid = document.getElementById('imageGrid');
+  grid.innerHTML = '';
+
+  state.images.forEach((img, i) => {
+    if (img.uploaded) return;
+    const thumb = document.createElement('div');
+    thumb.className = 'image-thumb' + (img.selected ? ' selected' : '');
+    const imgEl = document.createElement('img');
+    imgEl.src = img.proxied;
+    imgEl.alt = img.name;
+    imgEl.onerror = function() { thumb.innerHTML = '<div class="img-error">Failed to load</div>'; };
+    thumb.appendChild(imgEl);
+    thumb.addEventListener('click', () => {
+      img.selected = !img.selected;
+      thumb.classList.toggle('selected');
+      updateContinueBtn();
+    });
+    grid.appendChild(thumb);
+  });
+
+  // Upload handler
+  const zone = document.getElementById('uploadZoneExtra');
+  const input = document.getElementById('fileInputExtra');
+
+  // Clone to remove old listeners
+  const newZone = zone.cloneNode(true);
+  zone.parentNode.replaceChild(newZone, zone);
+  const newInput = newZone.querySelector('input[type="file"]');
+
+  newZone.addEventListener('click', (e) => { if (e.target.tagName !== 'INPUT') newInput.click(); });
+  newZone.addEventListener('dragover', e => { e.preventDefault(); newZone.classList.add('dragover'); });
+  newZone.addEventListener('dragleave', () => newZone.classList.remove('dragover'));
+  newZone.addEventListener('drop', e => { e.preventDefault(); newZone.classList.remove('dragover'); handleExtraFiles(e.dataTransfer.files); });
+  newInput.addEventListener('change', () => { if (newInput.files.length) handleExtraFiles(newInput.files); });
+
+  updateContinueBtn();
+}
+
+function handleExtraFiles(files) {
+  Array.from(files).forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const [, data] = e.target.result.split(',');
+      const img = {
+        url: null,
+        proxied: e.target.result,
+        selected: true,
+        uploaded: true,
+        base64: data,
+        name: file.name,
+        type: file.type
+      };
+      state.images.push(img);
+
+      const grid = document.getElementById('imageGrid');
+      const thumb = document.createElement('div');
+      thumb.className = 'image-thumb selected';
+      const imgEl = document.createElement('img');
+      imgEl.src = e.target.result;
+      imgEl.alt = file.name;
+      thumb.appendChild(imgEl);
+      const idx = state.images.length - 1;
+      thumb.addEventListener('click', () => {
+        state.images[idx].selected = !state.images[idx].selected;
+        thumb.classList.toggle('selected');
+        updateContinueBtn();
+      });
+      grid.appendChild(thumb);
+      updateContinueBtn();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function updateContinueBtn() {
+  const hasSelected = state.images.some(i => i.selected);
+  document.getElementById('btnContinueImages').disabled = !hasSelected;
+}
+
+function continueToDetails() {
+  goToStep(3);
+  populateStep3();
+}
+
+// ══════════════════════════════════════════════════════
+// STEP 3: PRODUCT DETAILS
+// ══════════════════════════════════════════════════════
+function populateStep3() {
+  const d = state.productDetails || {};
+  document.getElementById('detName').value = d.name || '';
+  document.getElementById('detType').value = d.type || '';
+  document.getElementById('detColors').value = d.colors || '';
+  document.getElementById('detContext').value = d.context || '';
+  document.getElementById('detAudience').value = d.audience || '';
+  document.getElementById('detBenefit').value = d.benefit || '';
+  document.getElementById('detLang').value = d.language || 'English';
+
+  const moodSelect = document.getElementById('detMood');
+  const moodVal = d.mood || '';
+  moodSelect.value = '';
+  for (let i = 0; i < moodSelect.options.length; i++) {
+    if (moodSelect.options[i].text === moodVal || moodSelect.options[i].value === moodVal) {
+      moodSelect.selectedIndex = i;
+      break;
+    }
+  }
+}
+
+function goBackFromStep3() {
+  if (state.images.length > 0) goToStep(2);
+  else goToStep(1);
+}
+
+function readDetailsFromForm() {
+  state.productDetails = {
+    name: document.getElementById('detName').value.trim(),
+    type: document.getElementById('detType').value.trim(),
+    colors: document.getElementById('detColors').value.trim(),
+    mood: document.getElementById('detMood').value,
+    context: document.getElementById('detContext').value.trim(),
+    language: document.getElementById('detLang').value,
+    audience: document.getElementById('detAudience').value.trim(),
+    benefit: document.getElementById('detBenefit').value.trim()
+  };
+}
+
+// ══════════════════════════════════════════════════════
+// IMAGE BASE64 FETCHING
+// ══════════════════════════════════════════════════════
+async function fetchImageAsBase64(img) {
+  if (img.base64) return { base64: img.base64, type: img.type || 'image/jpeg' };
+
+  try {
+    const res = await fetch(img.proxied);
+    const blob = await res.blob();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const [meta, data] = reader.result.split(',');
+        const type = meta.match(/:(.*?);/)?.[1] || 'image/jpeg';
+        resolve({ base64: data, type });
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// STEP 4: GENERATE PROMPTS
+// ══════════════════════════════════════════════════════
+async function generatePrompts() {
+  hideError('step3Error');
+  readDetailsFromForm();
+  const d = state.productDetails;
+
+  if (!d.name) {
+    showError('step3Error', 'Please enter a product name.');
+    return;
+  }
+
+  setLoading('btnGenerate', 'spinGenerate', 'btnGenerateText', true, 'Generating full package...');
+
+  try {
+    // Get selected images as base64 (max 3)
+    const selectedImages = state.images.filter(i => i.selected).slice(0, 3);
+    const imagePayloads = [];
+    for (const img of selectedImages) {
+      const result = await fetchImageAsBase64(img);
+      if (result) imagePayloads.push(result);
+    }
+
+    const hasImages = imagePayloads.length > 0;
+    const imageInstructions = hasImages
+      ? `\n\nIMPORTANT -- Product images provided. For EVERY prompt:
+1. Analyze the images carefully: shape, packaging, label, color, finish, size, distinctive features
+2. Include "Use the provided product image as a visual reference" in each prompt
+3. Describe the product in precise detail matching what you see
+4. If the product has a label/logo with text: include "label text must be sharp, legible, and accurately reproduced" and describe the label`
+      : '';
+
+    const userText = `Generate a COMPLETE creative package for this product. Output ALL 6 sections below.
+
+PRODUCT DETAILS:
+Name: ${d.name}
+Type: ${d.type || 'N/A'}
+Colors/Finish: ${d.colors || 'N/A'}
+Mood: ${d.mood || 'N/A'}
+Context: ${d.context || 'None'}
+Target Audience: ${d.audience || 'N/A'}
+Key Benefit: ${d.benefit || 'N/A'}
+Language for Meta Ad: ${d.language}${imageInstructions}
+
+OUTPUT FORMAT -- use these EXACT headers (including the === marks):
+
+=== HIGH-END PRODUCT SHOT ===
+[Full Nano Banana Pro prompt]
+Negative prompt: [tailored exclusions]
+
+=== LO-FI UGC ===
+[Full Nano Banana Pro prompt]
+Negative prompt: [tailored exclusions]
+
+=== CREATIVE CAMPAIGN ===
+[Full Nano Banana Pro prompt]
+Negative prompt: [tailored exclusions]
+
+=== SUPER CREATIVE ABSTRACT ===
+[Full Nano Banana Pro prompt]
+Negative prompt: [tailored exclusions]
+
+=== KLING ANIMATION PROMPT ===
+[Based on the most cinematic still prompt above. Under 2500 characters. Include camera movement, motion logic, timing cues for 8 seconds.]
+
+=== META AD BRIEF ===
+[In ${d.language}]
+VISUAL PROMPT: [Full Nano Banana Pro prompt for the best-fit shot type]
+Negative prompt: [tailored exclusions]
+HOOK: [First 3 seconds / attention-grabber]
+PRIMARY TEXT: [2-3 lines, emotional and benefit-driven]
+HEADLINE: [Under 40 characters]
+DESCRIPTION: [One supporting line]
+CTA: [e.g. Shop Now]`;
+
+    let userContent;
+    if (hasImages) {
+      const parts = imagePayloads.map(p => ({
+        type: 'image',
+        source: { type: 'base64', media_type: p.type, data: p.base64 }
+      }));
+      parts.push({ type: 'text', text: userText });
+      userContent = parts;
+    } else {
+      userContent = userText;
+    }
+
+    const result = await callClaude(CORE_SYSTEM, userContent, 6000);
+    state.results = result;
+
+    setLoading('btnGenerate', 'spinGenerate', 'btnGenerateText', false, 'Generate Prompts');
+    goToStep(4);
+    renderResults(result);
+
+  } catch (e) {
+    showError('step3Error', 'Error: ' + e.message);
+    setLoading('btnGenerate', 'spinGenerate', 'btnGenerateText', false, 'Generate Prompts');
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// RESULTS RENDERING
+// ══════════════════════════════════════════════════════
+function renderResults(text) {
+  const container = document.getElementById('resultsContainer');
+  container.innerHTML = '';
+
+  // Parse sections by === HEADER === pattern
+  const sections = [];
+  const regex = /===\s*(.+?)\s*===/g;
+  let match;
+  const splits = [];
+  while ((match = regex.exec(text)) !== null) {
+    splits.push({ title: match[1], start: match.index + match[0].length });
+  }
+
+  for (let i = 0; i < splits.length; i++) {
+    const end = i + 1 < splits.length ? splits[i + 1].start - splits[i + 1].title.length - 6 : text.length;
+    sections.push({
+      title: splits[i].title,
+      content: text.substring(splits[i].start, end).trim()
+    });
+  }
+
+  // Fallback: if parsing failed, show raw output
+  if (sections.length === 0) {
+    sections.push({ title: 'Full Output', content: text });
+  }
+
+  sections.forEach((section, i) => {
+    const el = document.createElement('div');
+    el.className = 'result-section';
+    el.innerHTML = `
+      <div class="result-header" onclick="toggleSection(this)">
+        <div class="result-title">${section.title}</div>
+        <button class="copy-btn" onclick="event.stopPropagation(); copySection(this, ${i})">Copy</button>
+      </div>
+      <div class="result-body">${escapeHtml(section.content)}</div>`;
+    container.appendChild(el);
+  });
+
+  state.parsedSections = sections;
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function toggleSection(header) {
+  header.nextElementSibling.classList.toggle('collapsed');
+}
+
+function copySection(btn, idx) {
+  const text = state.parsedSections[idx].content;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function copyAll() {
+  const text = state.parsedSections
+    .map(s => s.title.toUpperCase() + '\n\n' + s.content)
+    .join('\n\n---\n\n');
+  const btn = document.getElementById('copyAllBtn');
+  navigator.clipboard.writeText(text || state.results).then(() => {
+    btn.textContent = 'Copied All';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy All'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function startOver() {
+  state.url = '';
+  state.scrapedMarkdown = '';
+  state.scrapedData = null;
+  state.images = [];
+  state.productDetails = null;
+  state.results = '';
+  state.parsedSections = [];
+  document.getElementById('productUrl').value = '';
+  document.getElementById('resultsContainer').innerHTML = '';
+  goToStep(1);
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+loadApiKey();
+</script>
+</body>
+</html>

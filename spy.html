@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>Competitor Spy -- Alfred</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060608;
+  --surface: #0c0c10;
+  --surface-2: #111118;
+  --border: #1a1a24;
+  --border-hover: #2a2a3a;
+  --text: #c8ccd4;
+  --text-dim: #555566;
+  --text-muted: #3a3a4a;
+  --accent: #00d4aa;
+  --accent-dim: #00d4aa30;
+  --accent-glow: #00d4aa18;
+  --red: #fb7185;
+  --orange: #fb923c;
+  --yellow: #fbbf24;
+  --green: #22c55e;
+  --blue: #60a5fa;
+  --mono: 'JetBrains Mono', 'SF Mono', monospace;
+  --sans: 'DM Sans', -apple-system, sans-serif;
+  --display: 'Space Grotesk', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+body::before { content: ''; position: fixed; top: -200px; left: -200px; width: 600px; height: 600px; background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%); pointer-events: none; z-index: 0; animation: drift 20s ease-in-out infinite; }
+@keyframes drift { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(100px, 50px); } 66% { transform: translate(-50px, 100px); } }
+
+.container { max-width: 960px; margin: 0 auto; padding: 32px 24px 80px; position: relative; z-index: 1; }
+h1 { font-family: var(--display); font-size: 28px; font-weight: 600; margin-bottom: 8px; }
+.subtitle { color: var(--text-dim); font-size: 14px; margin-bottom: 32px; }
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin-bottom: 20px; }
+.panel h2 { font-family: var(--display); font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+.panel-desc { color: var(--text-dim); font-size: 13px; margin-bottom: 24px; }
+
+.field { margin-bottom: 20px; }
+.field label { display: block; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); margin-bottom: 8px; }
+.field input, .field textarea, .field select { width: 100%; padding: 10px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--sans); font-size: 14px; outline: none; transition: border 0.2s; }
+.field input:focus { border-color: var(--accent); }
+
+.btn { padding: 10px 24px; border-radius: 8px; font-family: var(--sans); font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+.btn-primary { background: var(--accent); color: #000; }
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+.btn-secondary:hover { border-color: var(--accent); }
+.btn-row { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+
+.loading { display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--surface-2); border-radius: 8px; font-size: 13px; color: var(--text-dim); }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error-msg { color: var(--red); font-size: 13px; margin-top: 8px; }
+
+/* Progress steps */
+.progress-steps { margin-bottom: 20px; }
+.progress-step { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 13px; color: var(--text-dim); }
+.progress-step .ps-icon { width: 20px; text-align: center; }
+.progress-step.done { color: var(--green); }
+.progress-step.active { color: var(--accent); }
+.progress-step.active .ps-icon .spinner { width: 14px; height: 14px; border-width: 1.5px; }
+
+/* Report sections */
+.report-section { margin-bottom: 24px; }
+.report-section h3 { font-family: var(--display); font-size: 16px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.info-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+.info-card .ic-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 4px; }
+.info-card .ic-value { font-size: 14px; font-weight: 600; }
+
+.product-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.prod-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.prod-card img { width: 100%; height: 130px; object-fit: cover; border-radius: 6px; margin-bottom: 8px; background: var(--border); }
+.prod-card .pc-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prod-card .pc-price { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+
+.ad-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+.ad-card .ac-meta { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; }
+.ad-card .ac-body { font-size: 13px; line-height: 1.6; margin-bottom: 8px; white-space: pre-wrap; }
+.ad-card .ac-link { font-size: 12px; color: var(--accent); text-decoration: none; }
+
+.insight-card { background: var(--accent-glow); border: 1px solid var(--accent); border-radius: 10px; padding: 16px; margin-bottom: 10px; }
+.insight-card .ins-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.insight-card .ins-body { font-size: 13px; line-height: 1.6; color: var(--text-dim); }
+
+/* History */
+.history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: border 0.2s; }
+.history-item:hover { border-color: var(--border-hover); }
+
+@media (max-width: 600px) {
+  .container { padding: 16px; }
+  .info-grid { grid-template-columns: 1fr; }
+  .product-list { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Competitor Spy</h1>
+  <p class="subtitle">Enter a competitor URL and get a full intelligence report -- products, ads, strategy, and actionable insights</p>
+
+  <!-- INPUT -->
+  <div class="panel" id="input-panel">
+    <h2>Target Competitor</h2>
+    <p class="panel-desc">Paste the competitor's website URL. We'll scrape their site, find their ads, and analyze everything.</p>
+
+    <div class="field">
+      <label>Competitor URL</label>
+      <input type="url" id="spy-url" placeholder="https://competitor-brand.com">
+    </div>
+
+    <div class="field">
+      <label>Your brand URL</label>
+      <input type="url" id="spy-my-url" placeholder="https://your-store.com">
+    </div>
+
+    <div class="field">
+      <label>Your niche / what you sell</label>
+      <input type="text" id="spy-niche" placeholder="e.g., Natural pet supplements, Dog health products">
+    </div>
+
+    <div id="spy-error" class="error-msg"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-spy" onclick="startSpy()">Start Spying</button>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="panel" id="progress-panel" style="display:none">
+    <h2>Scanning...</h2>
+    <div class="progress-steps" id="progress-steps">
+      <div class="progress-step" id="ps-site"><span class="ps-icon">-</span> Scraping website & products</div>
+      <div class="progress-step" id="ps-tech"><span class="ps-icon">-</span> Detecting tech stack & tools</div>
+      <div class="progress-step" id="ps-meta"><span class="ps-icon">-</span> Searching Meta Ad Library</div>
+      <div class="progress-step" id="ps-social"><span class="ps-icon">-</span> Checking social media profiles</div>
+      <div class="progress-step" id="ps-analyze"><span class="ps-icon">-</span> AI analyzing everything & generating insights</div>
+    </div>
+  </div>
+
+  <!-- REPORT -->
+  <div class="panel" id="report-panel" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h2 id="report-title">Intelligence Report</h2>
+      <button class="btn btn-secondary" onclick="resetSpy()" style="font-size:12px;padding:6px 14px">New Scan</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="report-section" id="sec-overview">
+      <h3>Overview</h3>
+      <div class="info-grid" id="overview-grid"></div>
+    </div>
+
+    <!-- Tech Stack -->
+    <div class="report-section" id="sec-tech">
+      <h3>Tech Stack & Tools</h3>
+      <div id="tech-list"></div>
+    </div>
+
+    <!-- Products -->
+    <div class="report-section" id="sec-products">
+      <h3>Products Found</h3>
+      <div class="product-list" id="products-grid"></div>
+    </div>
+
+    <!-- Ads -->
+    <div class="report-section" id="sec-ads">
+      <h3>Ad Intelligence</h3>
+      <div id="ads-list"></div>
+    </div>
+
+    <!-- Social -->
+    <div class="report-section" id="sec-social">
+      <h3>Social Media</h3>
+      <div class="info-grid" id="social-grid"></div>
+    </div>
+
+    <!-- AI Insights -->
+    <div class="report-section" id="sec-insights">
+      <h3>Actionable Insights</h3>
+      <div id="insights-list"></div>
+    </div>
+
+    <!-- Battle Plan -->
+    <div class="report-section" id="sec-battle" style="display:none">
+      <h3 style="color:var(--red)">Battle Plan: Steal Their Customers</h3>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:16px">AI-generated strategy to take market share from this competitor, based on comparing both brands.</p>
+      <div id="battle-plan"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-battle" onclick="generateBattlePlan()" style="background:var(--red)">Generate Battle Plan</button>
+      <button class="btn btn-primary" onclick="resetSpy()" style="background:var(--orange)">Spy Another Competitor</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="panel" id="history-panel">
+    <h2>Past Reports</h2>
+    <div id="spy-history"></div>
+  </div>
+</div>
+
+<script>
+let currentReport = null;
+
+async function startSpy() {
+  var url = document.getElementById('spy-url').value.trim();
+  var niche = document.getElementById('spy-niche').value.trim();
+  var error = document.getElementById('spy-error');
+  error.textContent = '';
+
+  if (!url) { error.textContent = 'Enter a competitor URL.'; return; }
+  if (!url.startsWith('http')) url = 'https://' + url;
+
+  document.getElementById('input-panel').style.display = 'none';
+  document.getElementById('progress-panel').style.display = 'block';
+  document.getElementById('report-panel').style.display = 'none';
+
+  // Reset progress
+  document.querySelectorAll('.progress-step').forEach(function(s) {
+    s.className = 'progress-step';
+    s.querySelector('.ps-icon').innerHTML = '-';
+  });
+
+  try {
+    setStep('ps-site', 'active');
+    var resp = await fetch('/api/spy/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: url, niche: niche, my_url: document.getElementById('spy-my-url').value.trim() }),
+    });
+    var data = await resp.json();
+    if (data.error) throw new Error(data.error);
+
+    // Mark all steps done
+    document.querySelectorAll('.progress-step').forEach(function(s) {
+      s.className = 'progress-step done';
+      s.querySelector('.ps-icon').innerHTML = '&#10003;';
+    });
+
+    currentReport = data;
+    renderReport(data);
+    document.getElementById('progress-panel').style.display = 'none';
+    document.getElementById('report-panel').style.display = 'block';
+    loadHistory();
+  } catch(e) {
+    error.textContent = e.message;
+    document.getElementById('progress-panel').style.display = 'none';
+    document.getElementById('input-panel').style.display = 'block';
+  }
+}
+
+function setStep(id, state) {
+  var el = document.getElementById(id);
+  el.className = 'progress-step ' + state;
+  if (state === 'active') el.querySelector('.ps-icon').innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:1.5px"></div>';
+  if (state === 'done') el.querySelector('.ps-icon').innerHTML = '&#10003;';
+}
+
+function renderReport(data) {
+  document.getElementById('report-title').textContent = 'Report: ' + (data.brand_name || data.url || '');
+
+  // Overview
+  var overview = data.overview || {};
+  var ogrid = document.getElementById('overview-grid');
+  ogrid.innerHTML = '';
+  var fields = [
+    ['Brand', overview.brand_name || data.brand_name || '-'],
+    ['Platform', overview.platform || '-'],
+    ['Est. Products', overview.product_count || '-'],
+    ['Est. Monthly Traffic', overview.traffic || '-'],
+    ['Primary Market', overview.market || '-'],
+    ['Price Range', overview.price_range || '-'],
+  ];
+  fields.forEach(function(f) {
+    ogrid.innerHTML += '<div class="info-card"><div class="ic-label">' + f[0] + '</div><div class="ic-value">' + f[1] + '</div></div>';
+  });
+
+  // Tech stack
+  var techList = document.getElementById('tech-list');
+  var techs = data.tech_stack || [];
+  if (techs.length) {
+    techList.innerHTML = techs.map(function(t) {
+      return '<span style="display:inline-block;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;margin:3px">' + t + '</span>';
+    }).join('');
+  } else {
+    techList.innerHTML = '<span style="color:var(--text-dim);font-size:13px">No tech detected</span>';
+  }
+
+  // Products
+  var pgrid = document.getElementById('products-grid');
+  var products = data.products || [];
+  if (products.length) {
+    pgrid.innerHTML = products.map(function(p) {
+      return '<div class="prod-card">' +
+        (p.image ? '<img src="' + p.image + '" alt="">' : '') +
+        '<div class="pc-title">' + (p.title || '-') + '</div>' +
+        '<div class="pc-price">' + (p.price || '') + '</div>' +
+      '</div>';
+    }).join('');
+  } else {
+    pgrid.innerHTML = '<span style="color:var(--text-dim);font-size:13px">No products found</span>';
+  }
+
+  // Ads
+  var adsList = document.getElementById('ads-list');
+  var ads = data.ads || [];
+  if (ads.length) {
+    adsList.innerHTML = ads.map(function(a) {
+      return '<div class="ad-card">' +
+        '<div class="ac-meta">' + (a.platform || 'Meta') + ' &middot; ' + (a.status || 'Active') + (a.started ? ' &middot; Since ' + a.started : '') + '</div>' +
+        '<div class="ac-body">' + (a.body || a.text || '-') + '</div>' +
+        (a.headline ? '<div style="font-weight:600;font-size:13px;margin-bottom:4px">' + a.headline + '</div>' : '') +
+        (a.link ? '<a class="ac-link" href="' + a.link + '" target="_blank">View ad</a>' : '') +
+      '</div>';
+    }).join('');
+  } else {
+    adsList.innerHTML = '<span style="color:var(--text-dim);font-size:13px">No ads found in public libraries</span>';
+  }
+
+  // Social
+  var sgrid = document.getElementById('social-grid');
+  var social = data.social_links || {};
+  var socialKeys = Object.keys(social);
+  if (socialKeys.length) {
+    sgrid.innerHTML = socialKeys.map(function(k) {
+      return '<div class="info-card"><div class="ic-label">' + k + '</div><div class="ic-value"><a href="' + social[k] + '" target="_blank" style="color:var(--accent);font-size:13px;word-break:break-all">' + social[k] + '</a></div></div>';
+    }).join('');
+  } else {
+    sgrid.innerHTML = '<span style="color:var(--text-dim);font-size:13px">No social profiles found</span>';
+  }
+
+  // Insights
+  var insList = document.getElementById('insights-list');
+  var insights = data.insights || [];
+  if (insights.length) {
+    insList.innerHTML = insights.map(function(ins) {
+      return '<div class="insight-card"><div class="ins-title">' + (ins.title || '') + '</div><div class="ins-body">' + (ins.body || ins.text || '') + '</div></div>';
+    }).join('');
+  } else {
+    insList.innerHTML = '<span style="color:var(--text-dim)">No insights generated</span>';
+  }
+}
+
+function resetSpy() {
+  document.getElementById('spy-url').value = '';
+  document.getElementById('spy-niche').value = '';
+  document.getElementById('spy-error').textContent = '';
+  document.getElementById('input-panel').style.display = 'block';
+  document.getElementById('progress-panel').style.display = 'none';
+  document.getElementById('report-panel').style.display = 'none';
+  currentReport = null;
+  window.scrollTo(0, 0);
+}
+
+// History
+async function loadHistory() {
+  try {
+    var resp = await fetch('/api/spy/history');
+    var data = await resp.json();
+    var list = document.getElementById('spy-history');
+    if (!data.history || !data.history.length) {
+      list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text-dim)">No scans yet.</div>';
+      return;
+    }
+    list.innerHTML = data.history.slice(-10).reverse().map(function(h) {
+      var date = h.created ? h.created.split('T')[0] : '';
+      return '<div class="history-item" onclick="loadReport(\'' + h.id + '\')">' +
+        '<div><div style="font-weight:600;font-size:14px">' + (h.brand_name || h.url || 'Scan') + '</div>' +
+        '<div style="font-size:11px;color:var(--text-dim);font-family:var(--mono);margin-top:2px">' + (h.url || '') + ' &middot; ' + date + '</div></div>' +
+        '<span style="font-size:12px;color:var(--accent)">' + (h.product_count || 0) + ' products</span>' +
+      '</div>';
+    }).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function loadReport(id) {
+  try {
+    var resp = await fetch('/api/spy/history/' + id);
+    var data = await resp.json();
+    if (data.error) return;
+    currentReport = data;
+    renderReport(data);
+    document.getElementById('input-panel').style.display = 'none';
+    document.getElementById('report-panel').style.display = 'block';
+    document.getElementById('report-panel').scrollIntoView({ behavior: 'smooth' });
+  } catch(e) { console.error(e); }
+}
+
+// Battle Plan
+async function generateBattlePlan() {
+  if (!currentReport) return;
+  var btn = document.getElementById('btn-battle');
+  var section = document.getElementById('sec-battle');
+  var planDiv = document.getElementById('battle-plan');
+  btn.disabled = true;
+  btn.textContent = 'Generating...';
+  planDiv.innerHTML = '<div class="loading"><div class="spinner"></div><span>Analyzing both brands and building your battle plan...</span></div>';
+  section.style.display = 'block';
+  section.scrollIntoView({ behavior: 'smooth' });
+
+  try {
+    var resp = await fetch('/api/spy/battle-plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        competitor: currentReport,
+        my_url: document.getElementById('spy-my-url').value.trim(),
+        niche: document.getElementById('spy-niche').value.trim(),
+      }),
+    });
+    var data = await resp.json();
+    if (data.error) throw new Error(data.error);
+
+    planDiv.innerHTML = (data.plan || []).map(function(step) {
+      var priorityColor = step.priority === 'high' ? 'var(--red)' : step.priority === 'medium' ? 'var(--orange)' : 'var(--blue)';
+      return '<div style="background:var(--surface-2);border:1px solid var(--border);border-left:3px solid ' + priorityColor + ';border-radius:8px;padding:16px;margin-bottom:10px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+          '<div style="font-weight:700;font-size:14px">' + (step.title || '') + '</div>' +
+          '<span style="font-family:var(--mono);font-size:10px;color:' + priorityColor + ';text-transform:uppercase">' + (step.priority || '') + ' priority</span>' +
+        '</div>' +
+        '<div style="font-size:13px;line-height:1.6;color:var(--text-dim);margin-bottom:8px">' + (step.action || '') + '</div>' +
+        (step.expected_result ? '<div style="font-size:12px;color:var(--green)">Expected result: ' + step.expected_result + '</div>' : '') +
+        (step.timeline ? '<div style="font-size:11px;color:var(--text-muted);margin-top:4px;font-family:var(--mono)">Timeline: ' + step.timeline + '</div>' : '') +
+      '</div>';
+    }).join('');
+
+    if (data.summary) {
+      planDiv.innerHTML += '<div class="insight-card" style="margin-top:16px"><div class="ins-title">Summary</div><div class="ins-body">' + data.summary + '</div></div>';
+    }
+  } catch(e) {
+    planDiv.innerHTML = '<div class="error-msg">' + e.message + '</div>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Generate Battle Plan';
+  }
+}
+
+loadHistory();
+</script>
+</body>
+</html>

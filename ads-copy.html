@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>Ads Copy Generator -- Alfred</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060608;
+  --surface: #0c0c10;
+  --surface-2: #111118;
+  --border: #1a1a24;
+  --border-hover: #2a2a3a;
+  --text: #c8ccd4;
+  --text-dim: #555566;
+  --text-muted: #3a3a4a;
+  --accent: #00d4aa;
+  --accent-dim: #00d4aa30;
+  --accent-glow: #00d4aa18;
+  --red: #fb7185;
+  --orange: #fb923c;
+  --yellow: #fbbf24;
+  --green: #22c55e;
+  --blue: #60a5fa;
+  --mono: 'JetBrains Mono', 'SF Mono', monospace;
+  --sans: 'DM Sans', -apple-system, sans-serif;
+  --display: 'Space Grotesk', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; left: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  animation: drift 20s ease-in-out infinite;
+}
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(100px, 50px); }
+  66% { transform: translate(-50px, 100px); }
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+h1 { font-family: var(--display); font-size: 28px; font-weight: 600; margin-bottom: 8px; }
+.subtitle { color: var(--text-dim); font-size: 14px; margin-bottom: 32px; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px;
+  margin-bottom: 20px;
+}
+
+.panel h2 { font-family: var(--display); font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+.panel-desc { color: var(--text-dim); font-size: 13px; margin-bottom: 24px; }
+
+.field { margin-bottom: 20px; }
+.field label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+.field input, .field textarea, .field select {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  outline: none;
+  transition: border 0.2s;
+}
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); }
+.field textarea { min-height: 80px; resize: vertical; }
+
+.btn {
+  padding: 10px 24px;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+}
+.btn-primary { background: var(--accent); color: #000; }
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+.btn-secondary:hover { border-color: var(--accent); }
+
+.btn-row { display: flex; gap: 12px; margin-top: 24px; }
+
+/* Upload zone */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 40px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: var(--accent-glow); }
+.upload-zone input { display: none; }
+
+.upload-preview {
+  margin-top: 16px;
+  text-align: center;
+}
+.upload-preview img, .upload-preview video {
+  max-width: 100%;
+  max-height: 300px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+/* Loading */
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface-2);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error-msg { color: var(--red); font-size: 13px; margin-top: 8px; }
+
+/* Copy cards */
+.copy-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 12px;
+  transition: border 0.2s;
+}
+.copy-card:hover { border-color: var(--border-hover); }
+
+.copy-card .cc-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+.copy-card .cc-hook { color: var(--orange); }
+.copy-card .cc-single { color: var(--accent); }
+.copy-card .cc-carousel { color: var(--blue); }
+.copy-card .cc-reel { color: var(--red); }
+.copy-card .cc-story { color: var(--yellow); }
+
+.copy-card .cc-headline { font-size: 16px; font-weight: 700; margin-bottom: 8px; line-height: 1.3; }
+.copy-card .cc-body { font-size: 14px; line-height: 1.6; margin-bottom: 10px; white-space: pre-wrap; }
+.copy-card .cc-cta { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+
+.copy-card .cc-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; }
+.tab {
+  padding: 8px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+/* History */
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: border 0.2s;
+}
+.history-item:hover { border-color: var(--border-hover); }
+.history-item .hi-title { font-weight: 600; font-size: 14px; }
+.history-item .hi-meta { font-size: 11px; color: var(--text-dim); font-family: var(--mono); margin-top: 2px; }
+
+@media (max-width: 600px) {
+  .container { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Ads Copy Generator</h1>
+  <p class="subtitle">Upload a photo or video, get high-converting Meta ad copy in Bulgarian</p>
+
+  <!-- UPLOAD & CONFIGURE -->
+  <div class="panel" id="input-panel">
+    <h2>Creative & Settings</h2>
+    <p class="panel-desc">Upload your ad creative and configure the copy generation.</p>
+
+    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('creative-upload').click()">
+      <input type="file" id="creative-upload" accept="image/*,video/*">
+      Drop your photo or video here, or click to browse
+    </div>
+    <div class="upload-preview" id="upload-preview"></div>
+
+    <div class="field" style="margin-top:20px">
+      <label>Product / Offer</label>
+      <select id="ac-product">
+        <option value="">Loading products...</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Or describe manually</label>
+      <textarea id="ac-manual" placeholder="Product name, key benefits, price, offer details..."></textarea>
+    </div>
+
+    <div class="field">
+      <label>Target Audience</label>
+      <input type="text" id="ac-audience" placeholder="e.g., Pet owners 25-45 who care about natural products">
+    </div>
+
+    <div class="field">
+      <label>Offer / Promo (optional)</label>
+      <input type="text" id="ac-offer" placeholder="e.g., 3 for the price of 2, Free shipping, -30% today only">
+    </div>
+
+    <div class="field">
+      <label>Language</label>
+      <select id="ac-lang">
+        <option selected>Bulgarian</option>
+        <option>English</option>
+        <option>Romanian</option>
+        <option>Polish</option>
+      </select>
+    </div>
+
+    <div id="gen-error" class="error-msg"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-generate" onclick="generateCopy()">Generate Ad Copy</button>
+    </div>
+
+    <div class="loading" id="gen-loading" style="display:none;margin-top:16px">
+      <div class="spinner"></div>
+      <span>Analyzing creative and generating copy variations...</span>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="panel" id="results-panel" style="display:none">
+    <h2>Ad Copy Variations</h2>
+    <p class="panel-desc">Click "Copy" on any variation to copy it to clipboard. Each variation uses a different hook and angle.</p>
+
+    <div class="tabs" id="format-tabs">
+      <div class="tab active" onclick="filterCopy('all', this)">All</div>
+      <div class="tab" onclick="filterCopy('single', this)">Single Image</div>
+      <div class="tab" onclick="filterCopy('carousel', this)">Carousel</div>
+      <div class="tab" onclick="filterCopy('reel', this)">Reel / Video</div>
+      <div class="tab" onclick="filterCopy('story', this)">Story</div>
+    </div>
+
+    <div id="copy-list"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="document.getElementById('results-panel').style.display='none'">Back to Settings</button>
+      <button class="btn btn-primary" onclick="generateCopy()">Regenerate</button>
+      <button class="btn btn-primary" onclick="resetAll()" style="background:var(--orange)">New Product</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="panel" id="history-panel">
+    <h2>Recent Generations</h2>
+    <div id="ac-history"></div>
+  </div>
+</div>
+
+<script>
+let uploadedFile = null;
+let uploadedDataUrl = null;
+let copyResults = [];
+let shopifyProducts = [];
+
+// Upload handling
+const uploadZone = document.getElementById('upload-zone');
+const creativeUpload = document.getElementById('creative-upload');
+
+uploadZone.addEventListener('dragover', function(e) { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', function() { uploadZone.classList.remove('dragover'); });
+uploadZone.addEventListener('drop', function(e) {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  handleFile(e.dataTransfer.files[0]);
+});
+creativeUpload.addEventListener('change', function(e) { handleFile(e.target.files[0]); });
+
+function handleFile(file) {
+  if (!file) return;
+  uploadedFile = file;
+  var preview = document.getElementById('upload-preview');
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    uploadedDataUrl = ev.target.result;
+    if (file.type.startsWith('video/')) {
+      preview.innerHTML = '<video src="' + uploadedDataUrl + '" controls style="max-height:300px"></video>';
+    } else {
+      preview.innerHTML = '<img src="' + uploadedDataUrl + '" alt="Preview">';
+    }
+    uploadZone.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+// Load Shopify products
+async function loadProducts() {
+  try {
+    var resp = await fetch('/api/advertorials/products');
+    var data = await resp.json();
+    var sel = document.getElementById('ac-product');
+    sel.innerHTML = '<option value="">-- Select product (optional) --</option>';
+    if (data.products && data.products.length) {
+      shopifyProducts = data.products;
+      data.products.forEach(function(p) {
+        var price = p.variants && p.variants.length ? p.variants[0].price : '';
+        sel.innerHTML += '<option value="' + p.id + '">' + p.title + (price ? ' - $' + price : '') + '</option>';
+      });
+    }
+  } catch(e) { console.error(e); }
+}
+
+// Generate
+async function generateCopy() {
+  var error = document.getElementById('gen-error');
+  var loading = document.getElementById('gen-loading');
+  var btn = document.getElementById('btn-generate');
+  error.textContent = '';
+  loading.style.display = 'flex';
+  btn.disabled = true;
+
+  // Build product info
+  var productInfo = document.getElementById('ac-manual').value.trim();
+  var selectedId = document.getElementById('ac-product').value;
+  if (selectedId && shopifyProducts.length) {
+    var sp = shopifyProducts.find(function(p) { return String(p.id) === selectedId; });
+    if (sp) {
+      productInfo = sp.title + '. ' + (sp.body_html ? sp.body_html.replace(/<[^>]*>/g, '').substring(0, 500) : '') + '. Price: ' + (sp.variants && sp.variants.length ? '$' + sp.variants[0].price : '');
+      if (document.getElementById('ac-manual').value.trim()) {
+        productInfo += '. Additional: ' + document.getElementById('ac-manual').value.trim();
+      }
+    }
+  }
+
+  if (!productInfo && !uploadedDataUrl) {
+    error.textContent = 'Please upload a creative or describe your product.';
+    loading.style.display = 'none';
+    btn.disabled = false;
+    return;
+  }
+
+  try {
+    var body = {
+      product_info: productInfo,
+      audience: document.getElementById('ac-audience').value.trim(),
+      offer: document.getElementById('ac-offer').value.trim(),
+      language: document.getElementById('ac-lang').value,
+    };
+
+    if (uploadedDataUrl) {
+      body.creative_data = uploadedDataUrl;
+      body.creative_type = uploadedFile.type.startsWith('video/') ? 'video' : 'image';
+    }
+
+    var resp = await fetch('/api/ads-copy/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    var data = await resp.json();
+    if (data.error) throw new Error(data.error);
+
+    copyResults = data.variations || [];
+    renderCopy('all');
+    document.getElementById('results-panel').style.display = 'block';
+    document.getElementById('results-panel').scrollIntoView({ behavior: 'smooth' });
+    loadHistory();
+  } catch(e) {
+    error.textContent = e.message;
+  } finally {
+    loading.style.display = 'none';
+    btn.disabled = false;
+  }
+}
+
+// Render copy cards
+function renderCopy(filter) {
+  var list = document.getElementById('copy-list');
+  var filtered = filter === 'all' ? copyResults : copyResults.filter(function(c) { return c.format === filter; });
+
+  list.innerHTML = filtered.map(function(c, i) {
+    var labelClass = 'cc-' + (c.format || 'single');
+    return '<div class="copy-card" data-format="' + (c.format || 'single') + '">' +
+      '<div class="cc-label ' + labelClass + '">' + (c.format || 'single image').toUpperCase() + ' -- ' + (c.hook_type || '') + '</div>' +
+      '<div class="cc-headline">' + (c.headline || '') + '</div>' +
+      '<div class="cc-body">' + (c.primary_text || '') + '</div>' +
+      '<div class="cc-cta">CTA: ' + (c.cta || 'Learn More') + '</div>' +
+      (c.description ? '<div style="font-size:12px;color:var(--text-dim);margin-top:6px">Description: ' + c.description + '</div>' : '') +
+      '<div class="cc-actions">' +
+        '<button class="btn btn-secondary" onclick="copySingle(' + i + ')" style="font-size:11px;padding:4px 12px">Copy All</button>' +
+        '<button class="btn btn-secondary" onclick="copyField(' + i + ', \'headline\')" style="font-size:11px;padding:4px 12px">Copy Headline</button>' +
+        '<button class="btn btn-secondary" onclick="copyField(' + i + ', \'primary_text\')" style="font-size:11px;padding:4px 12px">Copy Primary Text</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  if (!filtered.length) {
+    list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-dim)">No variations for this format.</div>';
+  }
+}
+
+function filterCopy(format, tab) {
+  document.querySelectorAll('#format-tabs .tab').forEach(function(t) { t.classList.remove('active'); });
+  tab.classList.add('active');
+  renderCopy(format);
+}
+
+function copySingle(i) {
+  var c = copyResults[i];
+  var text = 'Headline: ' + (c.headline || '') + '\n\nPrimary text:\n' + (c.primary_text || '') + '\n\nCTA: ' + (c.cta || '') + (c.description ? '\n\nDescription: ' + c.description : '');
+  navigator.clipboard.writeText(text);
+}
+
+function copyField(i, field) {
+  navigator.clipboard.writeText(copyResults[i][field] || '');
+}
+
+// History
+async function loadHistory() {
+  try {
+    var resp = await fetch('/api/ads-copy/history');
+    var data = await resp.json();
+    var list = document.getElementById('ac-history');
+    if (!data.history || !data.history.length) {
+      list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text-dim)">No generations yet.</div>';
+      return;
+    }
+    list.innerHTML = data.history.slice(-10).reverse().map(function(h) {
+      var date = h.created ? h.created.split('T')[0] : '';
+      return '<div class="history-item" onclick="loadHistoryItem(\'' + h.id + '\')">' +
+        '<div><div class="hi-title">' + (h.product || 'Ad Copy') + '</div>' +
+        '<div class="hi-meta">' + (h.variations_count || 0) + ' variations &middot; ' + date + '</div></div>' +
+        '<span style="font-size:12px;color:var(--accent)">' + (h.language || '') + '</span>' +
+      '</div>';
+    }).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function loadHistoryItem(id) {
+  try {
+    var resp = await fetch('/api/ads-copy/history/' + id);
+    var data = await resp.json();
+    if (data.variations) {
+      copyResults = data.variations;
+      renderCopy('all');
+      document.getElementById('results-panel').style.display = 'block';
+      document.getElementById('results-panel').scrollIntoView({ behavior: 'smooth' });
+    }
+  } catch(e) { console.error(e); }
+}
+
+// Reset everything
+function resetAll() {
+  uploadedFile = null;
+  uploadedDataUrl = null;
+  copyResults = [];
+  document.getElementById('upload-preview').innerHTML = '';
+  document.getElementById('upload-zone').style.display = '';
+  document.getElementById('creative-upload').value = '';
+  document.getElementById('ac-product').selectedIndex = 0;
+  document.getElementById('ac-manual').value = '';
+  document.getElementById('ac-audience').value = '';
+  document.getElementById('ac-offer').value = '';
+  document.getElementById('gen-error').textContent = '';
+  document.getElementById('results-panel').style.display = 'none';
+  document.getElementById('copy-list').innerHTML = '';
+  window.scrollTo(0, 0);
+}
+
+// Init
+loadProducts();
+loadHistory();
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!-- SHARED TOP BAR — injected on all pages -->
+<style>
+.topbar-shared {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
+  background: #060608;
+  border-bottom: 1px solid #1a1a24;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  z-index: 9998;
+  font-family: 'DM Sans', -apple-system, sans-serif;
+}
+.topbar-shared .tb-logo {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #00d4aa;
+  letter-spacing: -0.5px;
+  text-decoration: none;
+}
+.topbar-shared .tb-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.topbar-shared .tb-link {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: #555566;
+  text-decoration: none;
+  padding: 5px 10px;
+  border-radius: 6px;
+  transition: all 0.12s;
+  letter-spacing: 0.3px;
+}
+.topbar-shared .tb-link:hover {
+  color: #c8ccd4;
+  background: #111118;
+}
+.topbar-shared .tb-link.active {
+  color: #00d4aa;
+  background: #00d4aa18;
+}
+.topbar-shared .tb-link.locked {
+  color: #3a3a4a;
+  cursor: default;
+}
+.topbar-shared .tb-link.locked::after {
+  content: ' ';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%233a3a4a'%3E%3Cpath d='M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z'/%3E%3C/svg%3E") center/contain no-repeat;
+  margin-left: 3px;
+  vertical-align: middle;
+}
+.topbar-shared .tb-sep {
+  width: 1px;
+  height: 18px;
+  background: #1a1a24;
+  margin: 0 6px;
+}
+.topbar-shared .tb-clock {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: #3a3a4a;
+  letter-spacing: 0.5px;
+}
+</style>
+
+<div class="topbar-shared" id="topbar-shared">
+  <a href="/" class="tb-logo">alfred_</a>
+  <div class="tb-nav">
+    <a class="tb-link" href="/command" id="tb-command">command</a>
+    <a class="tb-link" href="/chat" id="tb-chat">chat</a>
+    <a class="tb-link" href="/dashboard#bateman" id="tb-bateman">bateman</a>
+    <a class="tb-link" href="/dashboard#bond" id="tb-bond">bond</a>
+    <a class="tb-link" href="/dashboard#draper" id="tb-draper">draper</a>
+    <a class="tb-link" href="/tools" id="tb-tools">tools</a>
+    <a class="tb-link" href="/[CLIENT]" id="tb-creative">creative</a>
+    <a class="tb-link" href="/prompts" id="tb-prompts">prompts</a>
+    <a class="tb-link" href="/advertorials" id="tb-advertorials">advertorials</a>
+    <a class="tb-link" href="/ads-copy" id="tb-ads-copy">ads copy</a>
+    <a class="tb-link" href="/spy" id="tb-spy">spy</a>
+    <a class="tb-link" href="/affiliates" id="tb-affiliates">affiliates</a>
+    <div class="tb-sep"></div>
+    <div class="tb-clock" id="tb-clock"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // Highlight active link
+  var path = window.location.pathname;
+  var links = document.querySelectorAll('.topbar-shared .tb-link');
+  links.forEach(function(l) {
+    if (l.getAttribute('href') === path || (path === '/' && l.id === 'tb-command')) {
+      l.classList.add('active');
+    }
+  });
+  // Clock
+  function tick() {
+    var now = new Date();
+    var d = now.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+    var t = now.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    var el = document.getElementById('tb-clock');
+    if (el) el.textContent = d + ' \u00B7 ' + t;
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>

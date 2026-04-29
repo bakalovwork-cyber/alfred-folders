@@ -1,0 +1,27 @@
+# Sensitive — DO NOT COMMIT
+.env
+.env.*
+*_token.json
+shopify_token.json
+shopify_accounts.json
+*credentials*.json
+token.json
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+alfred-env/
+venv/
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp

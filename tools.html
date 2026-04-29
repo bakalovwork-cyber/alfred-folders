@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>Tools — Alfred</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060608;
+  --surface: #0c0c10;
+  --surface-2: #111118;
+  --border: #1a1a24;
+  --border-hover: #2a2a3a;
+  --text: #c8ccd4;
+  --text-dim: #555566;
+  --text-muted: #3a3a4a;
+  --accent: #00d4aa;
+  --accent-dim: #00d4aa30;
+  --accent-glow: #00d4aa18;
+  --red: #fb7185;
+  --red-dim: #fb718520;
+  --orange: #fb923c;
+  --orange-dim: #fb923c20;
+  --yellow: #fbbf24;
+  --yellow-dim: #fbbf2420;
+  --green: #22c55e;
+  --green-dim: #22c55e20;
+  --blue: #60a5fa;
+  --blue-dim: #60a5fa20;
+  --mono: 'JetBrains Mono', 'SF Mono', monospace;
+  --sans: 'DM Sans', -apple-system, sans-serif;
+  --display: 'Space Grotesk', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; left: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  animation: drift 20s ease-in-out infinite;
+}
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(100px, 50px); }
+  66% { transform: translate(-50px, 100px); }
+}
+
+/* === TOP BAR === */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(6,6,8,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topbar-left { display: flex; align-items: center; gap: 16px; }
+.topbar-logo {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--accent);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.topbar-sep { width: 1px; height: 20px; background: var(--border); }
+.topbar-title { font-family: var(--display); font-size: 13px; font-weight: 500; color: var(--text-dim); letter-spacing: 0.5px; }
+.topbar-right { display: flex; align-items: center; gap: 6px; }
+.topbar-link {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
+  text-decoration: none;
+  padding: 6px 10px;
+  white-space: nowrap;
+  border-radius: 6px;
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+}
+.topbar-link:hover { color: var(--text); background: var(--surface-2); }
+.topbar-link.active { color: var(--accent); background: var(--accent-dim); }
+.topbar-time {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  min-width: 150px;
+  text-align: right;
+}
+
+/* === TOOL TABS === */
+.tool-tabs {
+  display: flex;
+  gap: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+}
+.tool-tab {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  padding: 12px 20px;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+}
+.tool-tab:hover { color: var(--text); }
+.tool-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tool-tab .tab-status {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.tab-status.online { background: var(--green); }
+.tab-status.offline { background: var(--red); }
+
+/* === TOOL FRAME === */
+.tool-frame-wrap {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 56px - 45px);
+}
+.tool-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: none;
+}
+.tool-frame.active { display: block; }
+
+/* === OFFLINE STATE === */
+.tool-offline {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 16px;
+  text-align: center;
+}
+.tool-offline.active { display: flex; }
+.tool-offline h3 {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+.tool-offline p {
+  font-size: 13px;
+  color: var(--text-dim);
+  max-width: 500px;
+  line-height: 1.6;
+}
+.tool-offline code {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  display: block;
+  margin: 8px auto;
+  max-width: 400px;
+}
+.tool-offline .btn {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tool-offline .btn:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo">alfred_</div>
+  </div>
+  <div class="topbar-right">
+    <a class="topbar-link" href="/command">command</a>
+    <a class="topbar-link" href="/dashboard#bateman">bateman</a>
+    <a class="topbar-link" href="/dashboard#bond">bond</a>
+    <a class="topbar-link" href="/dashboard#draper">draper</a>
+    <a class="topbar-link active" href="/tools">tools</a>
+    <a class="topbar-link" href="/[CLIENT]">creative</a>
+    <a class="topbar-link" href="/prompts">prompts</a>
+    <div class="topbar-sep"></div>
+    <div class="topbar-time" id="clock"></div>
+  </div>
+</div>
+
+<!-- TOOL TABS -->
+<div class="tool-tabs">
+  <button class="tool-tab active" onclick="switchTool('video')" id="tab-video">
+    video translator <span class="tab-status" id="status-video"></span>
+  </button>
+  <button class="tool-tab" onclick="switchTool('image')" id="tab-image">
+    image translator <span class="tab-status" id="status-image"></span>
+  </button>
+</div>
+
+<!-- TOOL FRAMES -->
+<div class="tool-frame-wrap">
+  <!-- Video Translator -->
+  <iframe class="tool-frame active" id="frame-video" src="about:blank"></iframe>
+  <div class="tool-offline" id="offline-video">
+    <h3>Video Translator is offline</h3>
+    <p>Start the video translator backend and frontend to use it here. It translates videos into multiple languages with voice cloning and synced captions.</p>
+    <code>cd ~/video-translator && ./start.sh</code>
+    <button class="btn" onclick="checkStatus()">check again</button>
+  </div>
+
+  <!-- Image Translator -->
+  <iframe class="tool-frame" id="frame-image" src="about:blank"></iframe>
+  <div class="tool-offline" id="offline-image">
+    <h3>Image Translator is offline</h3>
+    <p>Translates marketing text in product images into multiple languages while preserving product labels and design. Same workflow as video translator but for static images (PNG, JPEG, WEBP).</p>
+    <code>cd ~/image-translator && ./start.sh</code>
+    <button class="btn" onclick="checkStatus()">check again</button>
+  </div>
+</div>
+
+<script>
+// === CLOCK ===
+function updateClock() {
+  const now = new Date();
+  const d = now.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+  const t = now.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  document.getElementById('clock').textContent = d + ' · ' + t;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// === CONFIG ===
+const tools = {
+  video: { backend: 'http://localhost:8000', frontend: 'http://localhost:3000', health: '/api/health' },
+  image: { backend: 'http://localhost:8001', frontend: 'http://localhost:3001', health: '/api/health' },
+};
+
+let activeTool = 'video';
+let toolStatus = { video: false, image: false };
+
+// === SWITCH TOOL ===
+function switchTool(name) {
+  activeTool = name;
+  document.querySelectorAll('.tool-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+
+  document.querySelectorAll('.tool-frame, .tool-offline').forEach(el => {
+    el.classList.remove('active');
+    if (el.tagName === 'IFRAME') el.style.display = 'none';
+  });
+
+  if (toolStatus[name]) {
+    const frame = document.getElementById(`frame-${name}`);
+    frame.classList.add('active');
+    frame.style.display = 'block';
+  } else {
+    document.getElementById(`offline-${name}`).classList.add('active');
+  }
+}
+
+// === CHECK STATUS ===
+async function checkToolHealth(name) {
+  const tool = tools[name];
+  try {
+    const res = await fetch(tool.backend + tool.health, { mode: 'no-cors', signal: AbortSignal.timeout(3000) });
+    return true;
+  } catch {
+    // no-cors always succeeds if server is up (opaque response)
+    // Try frontend instead
+    try {
+      const f = document.createElement('img');
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(false), 2000);
+        f.onload = () => { clearTimeout(timer); resolve(true); };
+        f.onerror = () => {
+          // For no-cors, an error on img still means server responded
+          clearTimeout(timer);
+          resolve(false);
+        };
+        f.src = tool.frontend + '/favicon.ico?t=' + Date.now();
+      });
+    } catch {
+      return false;
+    }
+  }
+}
+
+async function checkStatus() {
+  for (const name of ['video', 'image']) {
+    const tool = tools[name];
+    try {
+      // Try to fetch the frontend — if it loads, the tool is online
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 3000);
+
+      // Use backend health check with no-cors
+      await fetch(tool.backend + tool.health, {
+        mode: 'no-cors',
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+
+      // If we got here without abort, server is responding
+      toolStatus[name] = true;
+      document.getElementById(`status-${name}`).className = 'tab-status online';
+
+      // Load iframe if not loaded yet
+      const frame = document.getElementById(`frame-${name}`);
+      if (frame.src === 'about:blank') {
+        frame.src = tool.frontend;
+      }
+    } catch {
+      toolStatus[name] = false;
+      document.getElementById(`status-${name}`).className = 'tab-status offline';
+    }
+  }
+
+  // Refresh active view
+  switchTool(activeTool);
+}
+
+// === HASH ROUTING ===
+function loadFromHash() {
+  const hash = location.hash.replace('#', '');
+  if (hash === 'image' || hash === 'video') {
+    switchTool(hash);
+  }
+}
+
+// === INIT ===
+checkStatus();
+setInterval(checkStatus, 15000); // Re-check every 15 seconds
+loadFromHash();
+window.addEventListener('hashchange', loadFromHash);
+</script>
+</body>
+</html>

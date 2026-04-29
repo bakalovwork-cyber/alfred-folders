@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>Alfred</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060608;
+  --surface: #0c0c10;
+  --surface-2: #111118;
+  --border: #1a1a24;
+  --border-hover: #2a2a3a;
+  --text: #c8ccd4;
+  --text-dim: #555566;
+  --text-muted: #3a3a4a;
+  --accent: #00d4aa;
+  --accent-dim: #00d4aa30;
+  --accent-glow: #00d4aa18;
+  --red: #fb7185;
+  --red-dim: #fb718520;
+  --orange: #fb923c;
+  --orange-dim: #fb923c20;
+  --yellow: #fbbf24;
+  --yellow-dim: #fbbf2420;
+  --green: #22c55e;
+  --green-dim: #22c55e20;
+  --blue: #60a5fa;
+  --blue-dim: #60a5fa20;
+  --mono: 'JetBrains Mono', 'SF Mono', monospace;
+  --sans: 'DM Sans', -apple-system, sans-serif;
+  --display: 'Space Grotesk', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow: hidden;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === AMBIENT BACKGROUND === */
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; left: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  animation: drift 20s ease-in-out infinite;
+}
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(100px, 50px); }
+  66% { transform: translate(-50px, 100px); }
+}
+
+.header h1 {
+  font-family: var(--display);
+  letter-spacing: 2px;
+}
+.finance-big {
+  font-family: var(--mono);
+}
+.agent .dot {
+  box-shadow: 0 0 4px var(--accent);
+}
+
+/* Topbar — matches Command Center */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(6,6,8,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topbar-left { display: flex; align-items: center; gap: 16px; }
+.topbar-logo { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; }
+.topbar-sep { width: 1px; height: 20px; background: var(--border); }
+.topbar-title { font-family: var(--display); font-size: 13px; font-weight: 500; color: var(--text-dim); letter-spacing: 0.5px; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.topbar-link {
+  font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--text-dim);
+  text-decoration: none; padding: 6px 14px; border-radius: 6px;
+  transition: all 0.15s; letter-spacing: 0.3px;
+}
+.topbar-link:hover { color: var(--text); background: var(--surface-2); }
+.topbar-link.active { color: var(--accent); background: var(--accent-dim); }
+.topbar-link.locked-link { color: #333; cursor: not-allowed; opacity: 0.4; }
+.topbar-link.locked-link:hover { color: #333; background: none; }
+.topbar-time { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 500; letter-spacing: 0.5px; min-width: 150px; text-align: right; }
+.tab-icon { font-size: 14px; margin-right: 2px; }
+
+/* Agent avatars */
+.agent-avatar {
+  width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center;
+  justify-content: center; font-size: 18px; flex-shrink: 0;
+}
+.agent-avatar.alfred { background: var(--accent-dim); }
+.agent-avatar.bateman { background: var(--red-dim); }
+.agent-avatar.bond { background: var(--blue-dim); }
+.agent-avatar.draper { background: var(--orange-dim); }
+.agent-tagline { font-size: 11px; color: var(--text-muted); font-style: italic; margin-top: 1px; }
+
+/* Views */
+.view { display: none; height: calc(100vh - 56px); overflow: hidden; }
+.view.active { display: flex; }
+
+/* Agent view split layout */
+.agent-layout { display: flex; width: 100%; height: 100%; }
+.agent-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+.agent-content::-webkit-scrollbar { width: 3px; }
+.agent-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Kanban Board */
+.kanban-col {
+  flex: 1;
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+}
+.kanban-col:last-child { border-right: none; }
+.kanban-col-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.kanban-col-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.kanban-col-title { font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+.kanban-col-count { font-family: var(--mono); font-size: 10px; color: var(--text-muted); margin-left: auto; }
+.kanban-col-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kanban-col-body::-webkit-scrollbar { width: 2px; }
+.kanban-col-body::-webkit-scrollbar-thumb { background: var(--border); }
+.kanban-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.kanban-card:hover { border-color: var(--border-hover); }
+.kanban-card-company { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kanban-card-meta { font-size: 11px; color: var(--text-dim); }
+.kanban-card-score { font-family: var(--mono); font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 3px; }
+.kanban-card-actions { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); gap: 4px; flex-wrap: wrap; }
+.kanban-card.expanded .kanban-card-actions { display: flex; }
+.kanban-card-detail { display: none; margin-top: 6px; font-size: 11px; color: var(--text-dim); line-height: 1.5; }
+.kanban-card.expanded .kanban-card-detail { display: block; }
+
+/* Draper Steps */
+.draper-step {
+  display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 12px; border-radius: 6px; transition: all 0.15s;
+}
+.draper-step:hover { background: var(--surface-2); }
+.draper-step-num {
+  width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border); transition: all 0.15s;
+}
+.draper-step.active .draper-step-num { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.draper-step.done .draper-step-num { background: #00d4aa40; color: var(--accent); border-color: var(--accent); }
+.draper-step-label { font-family: var(--mono); font-size: 11px; color: var(--text-dim); letter-spacing: 0.3px; }
+.draper-step.active .draper-step-label { color: var(--accent); }
+
+/* Chat sidebar */
+.agent-chat {
+  width: 380px;
+  min-width: 380px;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+.achat-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.achat-header .achat-status {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.achat-actions {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.achat-quick {
+  padding: 5px 12px;
+  font-size: 12px;
+  background: var(--accent-glow);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.achat-quick:hover { border-color: var(--accent); color: var(--accent); }
+.achat-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+.achat-body::-webkit-scrollbar { width: 3px; }
+.achat-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.achat-msg { margin-bottom: 12px; font-size: 13px; line-height: 1.6; }
+.achat-msg.user-msg { text-align: right; }
+.achat-msg.user-msg .bubble {
+  display: inline-block;
+  background: var(--surface-2);
+  padding: 10px 14px;
+  border-radius: 12px 12px 2px 12px;
+  max-width: 88%;
+  text-align: left;
+  color: var(--text);
+}
+.achat-msg.agent-msg .bubble {
+  display: inline-block;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  border-radius: 12px 12px 12px 2px;
+  max-width: 88%;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.achat-msg .agent-label { font-size: 11px; color: var(--accent); margin-bottom: 3px; font-weight: 500; }
+.achat-typing { padding: 4px 14px; font-size: 12px; color: var(--text-muted); font-style: italic; display: none; }
+.achat-input-row {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+}
+.achat-input-row input {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: var(--sans);
+  outline: none;
+}
+.achat-input-row input:focus { border-color: var(--accent); }
+.achat-input-row button {
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: 13px;
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.achat-input-row button:hover { background: #00b894; }
+.achat-input-row button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Overview scroll */
+.overview-scroll {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: 20px;
+}
+.overview-scroll::-webkit-scrollbar { width: 4px; }
+.overview-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 14px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+}
+.card-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-dim);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title .badge { margin-left: auto; font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 4px; background: var(--accent-dim); color: var(--accent); font-weight: 600; text-transform: none; letter-spacing: 0; }
+.empty { color: var(--text-muted); font-size: 13px; padding: 8px 0; }
+
+/* Agents */
+.agents-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.agent { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; font-size: 13px; transition: border-color 0.15s; }
+.agent:hover { border-color: var(--border-hover); }
+.agent .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; box-shadow: 0 0 6px var(--accent); }
+.agent .name { font-family: var(--display); font-weight: 600; color: #e5e5e5; }
+.agent .role { color: var(--text-dim); font-size: 11px; }
+
+/* Stats */
+.stat-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.stat-row:last-child { border-bottom: none; }
+.stat-label { color: var(--text-dim); }
+.stat-value { color: var(--accent); font-family: var(--mono); font-weight: 600; }
+.stat-value.blue { color: var(--blue); }
+.stat-value.green { color: var(--green); }
+.stat-value.red { color: var(--red); }
+
+/* Tasks */
+.task-list { list-style: none; }
+.task-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; position: relative; z-index: 1; }
+.task-item:last-child { border-bottom: none; }
+.task-item.critical-row { border-left: 3px solid var(--red); padding-left: 10px; margin-left: -2px; }
+.task-item.high-row { border-left: 3px solid var(--orange); padding-left: 10px; margin-left: -2px; }
+.task-category { font-family: var(--mono); font-size: 9px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; background: #ffffff08; padding: 1px 6px; border-radius: 3px; flex-shrink: 0; }
+.task-date { font-size: 10px; color: var(--text-muted); flex-shrink: 0; }
+.task-next-step { font-size: 11px; color: var(--accent); margin-top: 2px; font-style: italic; }
+.priority { font-family: var(--mono); font-size: 10px; font-weight: 600; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; flex-shrink: 0; letter-spacing: 0.5px; }
+.priority.critical { background: var(--red-dim); color: var(--red); }
+.priority.high { background: var(--orange-dim); color: var(--orange); }
+.priority.medium { background: var(--yellow-dim); color: var(--yellow); }
+.priority.low { background: var(--green-dim); color: var(--green); }
+.task-filter { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 4px; cursor: pointer; color: var(--text-dim); background: transparent; transition: all 0.2s; }
+.task-filter:hover { color: var(--text); }
+.task-filter.active { color: var(--accent); background: var(--accent-dim); }
+.task-group-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); padding: 10px 0 4px; margin-top: 4px; border-top: 1px solid var(--border); }
+
+/* Messages */
+.message-list { max-height: 320px; overflow-y: auto; }
+.message-list::-webkit-scrollbar { width: 3px; }
+.message-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.msg { padding: 10px 12px; margin-bottom: 6px; border-radius: 8px; font-size: 13px; line-height: 1.6; }
+.msg.user { background: var(--surface-2); border-left: 2px solid var(--accent); }
+.msg.assistant { background: var(--surface-2); border-left: 2px solid var(--accent); }
+.msg .meta { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+.msg .content { color: var(--text-dim); white-space: pre-wrap; word-break: break-word; }
+
+.calendar-text { font-size: 13px; line-height: 1.7; color: var(--text-dim); white-space: pre-wrap; }
+.decision-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.decision-item:last-child { border-bottom: none; }
+.decision-item .action { color: var(--accent); font-weight: 600; }
+.decision-item .desc { color: var(--text-dim); margin-top: 2px; }
+.decision-item .time { color: var(--text-muted); font-size: 11px; }
+
+/* Finance */
+.finance-big { font-size: 32px; font-weight: 800; text-align: center; padding: 8px 0; letter-spacing: -1px; }
+.finance-row { display: flex; justify-content: space-around; text-align: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.finance-col .label { font-family: var(--mono); font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.finance-col .val { font-family: var(--mono); font-size: 18px; font-weight: 700; margin-top: 4px; }
+.cat-bar { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; }
+.cat-bar .bar { flex: 1; height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
+.cat-bar .bar-fill { height: 100%; border-radius: 2px; background: var(--accent); }
+.cat-bar .cat-name { width: 80px; color: var(--text-dim); font-size: 12px; }
+.cat-bar .cat-val { width: 55px; text-align: right; color: var(--text); font-family: var(--mono); font-weight: 600; font-size: 12px; }
+.txn-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.txn-item:last-child { border-bottom: none; }
+.txn-vendor { color: #e5e5e5; font-weight: 500; }
+.txn-amount.expense { color: var(--red); font-family: var(--mono); }
+.txn-amount.income { color: var(--green); font-family: var(--mono); }
+.txn-cat { color: var(--text-muted); font-size: 11px; }
+
+/* Receivables */
+.recv-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; cursor: pointer; }
+.recv-item:last-child { border-bottom: none; }
+.recv-client { color: #e5e5e5; font-family: var(--display); font-weight: 600; }
+.recv-desc { color: var(--text-dim); font-size: 11px; }
+.recv-amount { font-family: var(--mono); font-weight: 700; }
+.recv-amount.pending { color: var(--yellow); }
+.recv-amount.paid { color: var(--green); }
+.recv-status { font-family: var(--mono); font-size: 10px; font-weight: 600; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; }
+.recv-status.pending { background: var(--yellow-dim); color: var(--yellow); }
+.recv-status.paid { background: var(--green-dim); color: var(--green); }
+
+/* Expandable */
+.expandable { cursor: pointer; transition: background 0.1s; border-radius: 6px; padding: 4px 8px; margin: -4px -8px; }
+.expandable:hover { background: var(--surface-2); }
+.expand-detail {
+  display: none; padding: 8px 0 4px; font-size: 12px; color: var(--text-dim); line-height: 1.6;
+  border-top: 1px solid var(--border); margin-top: 8px;
+}
+.expand-detail.open { display: block; }
+.detail-row { display: flex; gap: 8px; padding: 2px 0; }
+.detail-label { color: var(--text-muted); min-width: 70px; }
+.detail-val { color: var(--text-dim); word-break: break-all; }
+.detail-action {
+  margin-top: 6px; padding: 4px 10px; font-size: 11px;
+  background: var(--accent-glow); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--accent); cursor: pointer; display: inline-block; font-family: var(--mono);
+}
+.detail-action:hover { border-color: var(--accent); background: var(--accent-dim); }
+.detail-action.delete-txn { color: var(--red); border-color: #7f1d1d; }
+.detail-action.delete-txn:hover { border-color: var(--red); background: var(--red-dim); }
+
+/* Capture form */
+.capture-form { display: flex; gap: 8px; }
+.capture-input {
+  flex: 1; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 14px; color: var(--text); font-size: 13px; outline: none; font-family: var(--sans);
+}
+.capture-input:focus { border-color: var(--accent); }
+.capture-input::placeholder { color: var(--text-muted); }
+.capture-select {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 12px; color: var(--text-dim); font-size: 12px; outline: none; font-family: var(--sans);
+}
+.capture-select:focus { border-color: var(--accent); }
+.capture-btn {
+  background: var(--accent); color: var(--bg); border: none; border-radius: 8px;
+  padding: 10px 18px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: var(--sans);
+}
+.capture-btn:hover { background: #00b894; }
+
+/* Floating chat */
+.chat-toggle {
+  position: fixed; bottom: 20px; right: 20px;
+  width: 48px; height: 48px; border-radius: 12px;
+  background: var(--accent); color: var(--bg); border: none; font-size: 20px;
+  cursor: pointer; box-shadow: 0 4px 12px rgba(0,212,170,0.2);
+  z-index: 1000; transition: transform 0.15s;
+}
+.chat-toggle:hover { transform: scale(1.05); }
+.chat-panel {
+  position: fixed; bottom: 80px; right: 20px;
+  width: 400px; max-height: 520px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  display: none; flex-direction: column; z-index: 999;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6); overflow: hidden;
+}
+.chat-panel.open { display: flex; }
+.chat-header {
+  padding: 12px 14px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border);
+}
+.chat-header select {
+  flex: 1; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 12px; color: var(--accent); font-size: 13px; font-weight: 500; outline: none; font-family: var(--sans);
+}
+
+/* Refresh bar */
+.refresh-bar { position: fixed; bottom: 0; left: 0; right: 0; height: 2px; background: var(--surface-2); z-index: 100; }
+.refresh-progress { height: 100%; background: var(--accent); width: 0%; transition: width 0.5s linear; opacity: 0.6; }
+.refresh-btn { background: none; border: 1px solid var(--border); color: var(--text-dim); font-size: 16px; width: 30px; height: 30px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+.refresh-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+/* Upload zone */
+.upload-zone {
+  border: 1px dashed var(--border); border-radius: 10px; padding: 28px;
+  text-align: center; cursor: pointer; transition: all 0.15s; margin-bottom: 14px; position: relative; overflow: hidden;
+}
+.upload-zone:hover, .upload-zone.drag-over { border-color: var(--accent); background: var(--accent-glow); }
+.upload-zone .upload-text { color: var(--text-dim); font-size: 13px; }
+.upload-zone .upload-text strong { color: var(--accent); }
+.upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; z-index: 1; }
+
+/* Month navigation */
+.month-nav { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px 0; margin-bottom: 14px; position: relative; z-index: 5; }
+.month-nav button {
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim);
+  width: 32px; height: 32px; border-radius: 8px; font-size: 16px; cursor: pointer; transition: all 0.15s;
+}
+.month-nav button:hover { background: var(--border); color: var(--accent); }
+.month-label { font-family: var(--display); font-size: 15px; font-weight: 700; color: var(--accent); min-width: 160px; text-align: center; }
+
+/* Chart */
+.chart-container { position: relative; height: 200px; width: 100%; }
+
+/* Modal */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+  z-index: 2000; justify-content: center; align-items: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  width: 90vw; max-width: 900px; max-height: 80vh; display: flex; flex-direction: column; overflow: hidden;
+}
+.modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+}
+.modal-header h3 { font-family: var(--display); font-size: 14px; color: var(--accent); font-weight: 600; }
+.modal-close { background: none; border: none; color: var(--text-dim); font-size: 20px; cursor: pointer; }
+.modal-close:hover { color: var(--accent); }
+.modal-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+.modal-body::-webkit-scrollbar { width: 4px; }
+.modal-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.modal-footer {
+  padding: 14px 20px; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.modal-footer .btn {
+  padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  cursor: pointer; border: none; font-family: var(--sans);
+}
+.modal-footer .btn-primary { background: var(--accent); color: var(--bg); }
+.modal-footer .btn-primary:hover { background: #00b894; }
+.modal-footer .btn-secondary { background: var(--surface-2); color: var(--text-dim); }
+.modal-footer .btn-secondary:hover { background: var(--border); }
+.preview-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.preview-table th {
+  text-align: left; padding: 8px 10px; background: var(--surface-2); color: var(--text-dim);
+  font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border); position: sticky; top: 0;
+}
+.preview-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); color: var(--text-dim); }
+.preview-table tr:hover td { background: var(--surface-2); }
+.preview-table select {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px;
+  padding: 4px 8px; color: var(--text-dim); font-size: 12px; outline: none; font-family: var(--sans);
+}
+.preview-table .amount-expense { color: var(--red); }
+.preview-table .amount-income { color: var(--green); }
+
+/* Search */
+.txn-search {
+  width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 14px; color: var(--text); font-size: 13px; outline: none; margin-bottom: 10px; font-family: var(--sans);
+}
+.txn-search:focus { border-color: var(--accent); }
+.txn-search::placeholder { color: var(--text-muted); }
+
+/* Upload status */
+.upload-status { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 10px; display: none; }
+.upload-status.loading { display: block; background: var(--surface-2); color: var(--text-dim); }
+.upload-status.success { display: block; background: var(--green-dim); color: var(--accent); }
+.upload-status.error { display: block; background: var(--red-dim); color: var(--red); }
+
+/* Empty state for Bond/Draper */
+.empty-state {
+  text-align: center; padding: 60px 20px; color: var(--text-muted);
+}
+.empty-state h3 { font-family: var(--display); font-size: 16px; color: var(--text-dim); font-weight: 600; margin-bottom: 8px; }
+.empty-state p { font-size: 13px; color: var(--text-muted); max-width: 400px; margin: 0 auto; line-height: 1.6; }
+
+/* Stats Bar */
+.stats-bar {
+  display: flex; gap: 10px; padding: 16px 0; margin-bottom: 4px;
+}
+.stat-chip {
+  flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px 16px; text-align: center; transition: border-color 0.15s;
+}
+.stat-chip:hover { border-color: var(--border-hover); }
+.stat-chip-label { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 4px; }
+.stat-chip-val { font-family: var(--mono); font-size: 18px; font-weight: 700; color: #e5e5e5; }
+.stat-chip-change { font-family: var(--mono); font-size: 11px; font-weight: 600; margin-top: 2px; }
+.stat-chip-change.up { color: var(--green); }
+.stat-chip-change.down { color: var(--red); }
+.stat-chip-change.good { color: var(--green); }
+.stat-chip-change.bad { color: var(--red); }
+.stat-chip-sub { font-family: var(--mono); font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+/* Calendar timeline */
+.cal-event { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.cal-event:last-child { border-bottom: none; }
+.cal-time { color: var(--accent); font-family: var(--mono); font-weight: 600; min-width: 52px; font-size: 13px; }
+.cal-title { color: #e5e5e5; font-weight: 500; }
+.cal-loc { color: var(--text-dim); font-size: 11px; margin-top: 2px; }
+.cal-allday { background: var(--accent-glow); border: 1px solid var(--accent-dim); border-radius: 6px; padding: 6px 12px; margin-bottom: 4px; font-size: 12px; color: var(--accent); }
+
+/* Note item */
+.note-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.note-item:last-child { border-bottom: none; }
+.note-content { color: var(--text); line-height: 1.5; flex: 1; white-space: pre-wrap; word-break: break-word; }
+.note-meta { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
+.note-del { color: var(--text-dim); cursor: pointer; font-size: 14px; padding: 0 4px; }
+.note-del:hover { color: var(--red); }
+
+/* Email highlight */
+.email-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.email-item:last-child { border-bottom: none; }
+.email-from { color: #e5e5e5; font-weight: 500; }
+.email-subject { color: var(--text-dim); margin-top: 2px; }
+.email-time { color: var(--text-muted); font-size: 11px; }
+
+/* Activity feed */
+.activity-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.activity-item:last-child { border-bottom: none; }
+.activity-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); margin-top: 6px; flex-shrink: 0; }
+.activity-dot.user { background: var(--accent); }
+.activity-dot.agent { background: var(--green); }
+.activity-dot.decision { background: var(--yellow); }
+.activity-text { color: var(--text-dim); line-height: 1.5; }
+.activity-text strong { color: #e5e5e5; font-weight: 600; }
+.activity-time { color: var(--text-muted); font-size: 11px; margin-left: auto; white-space: nowrap; }
+
+/* Daily Log Calendar */
+.daily-log-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 20px; margin-bottom: 14px; max-width: 1440px; margin-left: auto; margin-right: auto;
+}
+.daily-log-layout { display: flex; gap: 20px; }
+.daily-log-cal { min-width: 300px; flex: 0 0 340px; }
+.daily-log-detail { flex: 1; min-width: 0; }
+.dl-month-nav {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+}
+.dl-month-nav button {
+  background: none; border: 1px solid var(--border); color: var(--text-dim); cursor: pointer;
+  font-size: 16px; width: 28px; height: 28px; border-radius: 6px; display: flex;
+  align-items: center; justify-content: center; font-family: var(--mono); transition: all 0.15s;
+}
+.dl-month-nav button:hover { border-color: var(--accent); color: var(--accent); }
+.dl-month-label { font-family: var(--display); font-size: 13px; font-weight: 600; color: #e5e5e5; letter-spacing: 0.5px; }
+.dl-cal-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px;
+}
+.dl-cal-header {
+  font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);
+  text-align: center; padding: 4px 0;
+}
+.dl-cal-day {
+  text-align: center; padding: 6px 2px; font-family: var(--mono); font-size: 12px; color: var(--text-dim);
+  border-radius: 6px; cursor: pointer; position: relative; transition: all 0.12s;
+  border: 1px solid transparent;
+}
+.dl-cal-day:hover { background: var(--surface-2); color: var(--text); }
+.dl-cal-day.current-month { color: var(--text-dim); }
+.dl-cal-day.today { color: var(--accent); font-weight: 700; }
+.dl-cal-day.has-activity::after {
+  content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px; border-radius: 50%; background: var(--accent); opacity: 0.6;
+}
+.dl-cal-day.selected { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.dl-cal-day.empty { cursor: default; }
+.dl-cal-day.empty:hover { background: transparent; }
+.dl-detail-empty { color: var(--text-muted); font-size: 12px; padding: 20px 0; text-align: center; }
+.dl-section { margin-bottom: 14px; }
+.dl-section-title {
+  font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent);
+  opacity: 0.7; margin-bottom: 6px; font-weight: 600;
+}
+.dl-item {
+  font-size: 12px; color: var(--text-dim); padding: 4px 0; border-bottom: 1px solid var(--border);
+  line-height: 1.5;
+}
+.dl-item:last-child { border-bottom: none; }
+.dl-item .checkmark { color: var(--green); margin-right: 4px; }
+.dl-item .task-title { color: var(--text); }
+.dl-mood { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.dl-mood-label { font-family: var(--mono); font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+.dl-txn-amount { font-family: var(--mono); font-weight: 600; }
+.dl-txn-amount.income { color: var(--green); }
+.dl-txn-amount.expense { color: var(--red); }
+.dl-detail-scroll { max-height: 360px; overflow-y: auto; }
+.dl-detail-scroll::-webkit-scrollbar { width: 3px; }
+.dl-detail-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Onboarding */
+.onboard-step h2 { font-family: var(--display); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+@media (max-width: 900px) {
+  .agent-layout { flex-direction: column; }
+  .agent-chat { width: 100%; min-width: 0; max-height: 50vh; border-left: none; border-top: 1px solid var(--border); }
+  .grid { grid-template-columns: 1fr; }
+  .agents-grid { grid-template-columns: 1fr; }
+  .chat-panel { width: calc(100vw - 32px); right: 16px; bottom: 72px; }
+  .daily-log-layout { flex-direction: column; }
+  .daily-log-cal { flex: none; min-width: 0; }
+  #main-split { grid-template-columns: 1fr !important; }
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo">alfred_</div>
+  </div>
+  <div class="topbar-right">
+    <a class="topbar-link" href="/command">command</a>
+    <a class="topbar-link" data-view="bateman" onclick="switchView('bateman');return false" href="/dashboard#bateman">bateman</a>
+    <a class="topbar-link" data-view="bond" onclick="switchView('bond');return false" href="/dashboard#bond">bond</a>
+    <a class="topbar-link" data-view="draper" onclick="switchView('draper');return false" href="/dashboard#draper">draper</a>
+    <a class="topbar-link" href="/tools">tools</a>
+    <a class="topbar-link" href="/[CLIENT]">creative</a>
+    <a class="topbar-link" href="/prompts">prompts</a>
+    <div class="topbar-sep"></div>
+    <div class="topbar-time" id="clock"></div>
+  </div>
+</div>
+
+<!-- ===== OVERVIEW ===== -->
+<div class="view active" id="view-overview">
+<div class="overview-scroll">
+
+  <!-- Stats Bar -->
+  <div class="stats-bar" id="stats-bar">
+    <div class="stat-chip">
+      <div class="stat-chip-label">Revenue</div>
+      <div class="stat-chip-val" id="sb-revenue">—</div>
+      <div class="stat-chip-change" id="sb-revenue-chg"></div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-chip-label">Expenses</div>
+      <div class="stat-chip-val" id="sb-expenses">—</div>
+      <div class="stat-chip-change" id="sb-expenses-chg"></div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-chip-label">Tasks</div>
+      <div class="stat-chip-val" id="sb-tasks">0</div>
+      <div class="stat-chip-sub">pending</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-chip-label">Next Up</div>
+      <div class="stat-chip-val" id="sb-next" style="font-size:13px;font-weight:500">—</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-chip-label">Emails Today</div>
+      <div class="stat-chip-val" id="sb-emails">0</div>
+    </div>
+  </div>
+
+  <!-- Main Layout: Calendar Left | Tasks Right -->
+  <div style="display:grid;grid-template-columns:340px 1fr;gap:14px;margin-bottom:14px;align-items:start" id="main-split">
+
+    <!-- LEFT COLUMN: Calendar + Today's Agenda -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <!-- Mini Calendar -->
+      <div class="card" style="margin:0">
+        <div class="card-title">calendar</div>
+        <div class="dl-month-nav" style="margin-bottom:8px">
+          <button onclick="dlPrevMonth()">&lsaquo;</button>
+          <div class="dl-month-label" id="dl-month-label"></div>
+          <button onclick="dlNextMonth()">&rsaquo;</button>
+        </div>
+        <div class="dl-cal-grid" id="dl-cal-grid"></div>
+        <div class="dl-detail-scroll" id="dl-detail" style="max-height:120px;margin-top:8px;border-top:1px solid #1a1a1a;padding-top:8px">
+          <div class="dl-detail-empty" style="font-size:11px">select a day above</div>
+        </div>
+      </div>
+
+      <!-- Today's Agenda -->
+      <div class="card" style="margin:0">
+        <div class="card-title">Today's Agenda</div>
+        <div id="ov-calendar" style="max-height:300px;overflow-y:auto">
+          <div class="empty">Loading calendar...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Tasks -->
+    <div class="card" style="margin:0">
+      <div class="card-title" style="font-size:14px;margin-bottom:12px">
+        Action Items <span class="badge" id="task-count"></span>
+        <span id="task-filter-bar" style="margin-left:auto;display:flex;gap:4px">
+          <span class="task-filter active" data-filter="all" onclick="filterTasks('all')">All</span>
+          <span class="task-filter" data-filter="critical" onclick="filterTasks('critical')">Critical</span>
+          <span class="task-filter" data-filter="high" onclick="filterTasks('high')">High</span>
+        </span>
+      </div>
+      <div id="ov-tasks" style="max-height:500px;overflow-y:auto">
+        <div class="empty">No tasks.</div>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #1a1a1a">
+        <input type="text" class="capture-input" id="new-task-title" placeholder="Add a task..." style="flex:1" onkeydown="if(event.key==='Enter')addNewTask()">
+        <select class="capture-select" id="new-task-category" style="width:auto">
+          <option value="">No cat</option>
+          <option value="client-work">Client</option>
+          <option value="website">Website</option>
+          <option value="outreach">Outreach</option>
+          <option value="content">Content</option>
+          <option value="admin">Admin</option>
+          <option value="personal">Personal</option>
+        </select>
+        <select class="capture-select" id="new-task-priority" style="width:auto">
+          <option value="low">Low</option>
+          <option value="medium" selected>Med</option>
+          <option value="high">High</option>
+          <option value="critical">Crit</option>
+        </select>
+        <button class="capture-btn" onclick="addNewTask()" style="padding:8px 14px">Add</button>
+      </div>
+    </div>
+
+  </div>
+
+<div class="grid">
+
+  <!-- Notes -->
+  <div class="card">
+    <div class="card-title">Notes <span class="badge" id="notes-count"></span></div>
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      <input type="text" class="capture-input" id="new-note-input" placeholder="Jot something down..." style="flex:1" onkeydown="if(event.key==='Enter')addNewNote()">
+      <button class="capture-btn" onclick="addNewNote()" style="padding:8px 14px">Save</button>
+    </div>
+    <div id="ov-notes" style="max-height:260px;overflow-y:auto">
+      <div class="empty">No notes yet.</div>
+    </div>
+  </div>
+
+  <!-- Email Highlights -->
+  <div class="card">
+    <div class="card-title">Email Highlights <span class="badge" id="email-date"></span></div>
+    <div id="ov-emails" style="max-height:300px;overflow-y:auto">
+      <div class="empty">No emails to show.</div>
+    </div>
+  </div>
+
+  <!-- Agent Team -->
+  <div class="card">
+    <div class="card-title">Agent Team</div>
+    <div class="agents-grid" id="agents">
+      <div class="agent" style="cursor:pointer" onclick="switchView('bond')">
+        <div class="agent-avatar bond">JB</div>
+        <div><div class="name">James Bond</div><div class="role">Lead Intel & Outreach</div><div class="agent-tagline">The name's Bond.</div></div>
+        <div class="dot" style="margin-left:auto"></div>
+      </div>
+      <div class="agent" style="cursor:pointer" onclick="switchView('draper')">
+        <div class="agent-avatar draper">DD</div>
+        <div><div class="name">Don Draper</div><div class="role">Research & Creative</div><div class="agent-tagline">Make it simple, but significant.</div></div>
+        <div class="dot" style="margin-left:auto"></div>
+      </div>
+      <div class="agent" style="cursor:pointer" onclick="switchView('bateman')">
+        <div class="agent-avatar bateman">PB</div>
+        <div><div class="name">Patrick Bateman</div><div class="role">CFO</div><div class="agent-tagline">Let's see Paul Allen's P&L.</div></div>
+        <div class="dot" style="margin-left:auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activity Feed -->
+  <div class="card">
+    <div class="card-title">Activity Feed</div>
+    <div id="ov-activity" style="max-height:300px;overflow-y:auto">
+      <div class="empty">No activity yet.</div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===== BATEMAN ===== -->
+<div class="view" id="view-bateman">
+<div class="agent-layout">
+  <div class="agent-content">
+    <div class="month-nav">
+      <button onclick="batemanPrevMonth()">&lsaquo;</button>
+      <div class="month-label" id="bat-month-label"></div>
+      <button onclick="batemanNextMonth()">&rsaquo;</button>
+    </div>
+
+    <div class="upload-zone" id="bat-upload-zone"
+         ondragover="event.preventDefault();this.classList.add('drag-over')"
+         ondragleave="this.classList.remove('drag-over')"
+         ondrop="event.preventDefault();this.classList.remove('drag-over');handleBatemanUpload(event.dataTransfer.files)">
+      <div class="upload-text">Drop <strong>CSV, XML, or PDF</strong> bank statement here or <strong>click to browse</strong></div>
+      <input type="file" accept=".csv,.xml,.txt,.tsv,.pdf" onchange="handleBatemanUpload(this.files)">
+    </div>
+    <div class="upload-status" id="bat-upload-status"></div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">P&L Summary <span class="badge" id="bat-month"></span></div>
+        <div class="finance-big" id="bat-net-after-tax" style="color:#00d4aa">—</div>
+        <div style="text-align:center;color:#555;font-size:11px;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px">Net After Tax</div>
+        <div class="finance-row">
+          <div class="finance-col"><div class="label">Income</div><div class="val green" id="bat-income">0</div></div>
+          <div class="finance-col"><div class="label">OpEx</div><div class="val red" id="bat-expenses">0</div></div>
+          <div class="finance-col"><div class="label">Tax (NAP)</div><div class="val" style="color:#fbbf24" id="bat-tax">0</div></div>
+        </div>
+        <div class="finance-row">
+          <div class="finance-col"><div class="label">Op. Profit</div><div class="val" id="bat-net" style="font-size:18px;font-weight:700">0</div></div>
+          <div class="finance-col"><div class="label">Count</div><div class="val blue" id="bat-count">0</div></div>
+        </div>
+        <div class="chart-container" style="margin-top:14px"><canvas id="bat-pl-chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Expense Breakdown</div>
+        <div class="chart-container" style="height:260px"><canvas id="bat-expense-pie"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Income Sources</div>
+        <div class="chart-container" style="height:260px"><canvas id="bat-income-pie"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Receivables <span class="badge" id="bat-recv-total"></span></div>
+        <div class="finance-row" style="border-bottom:none;padding-bottom:0">
+          <div class="finance-col"><div class="label">Pending</div><div class="val" id="bat-recv-pending" style="color:#fbbf24">0</div></div>
+          <div class="finance-col"><div class="label">Collected</div><div class="val green" id="bat-recv-paid">0</div></div>
+        </div>
+        <div id="bat-receivables" style="margin-top:10px;max-height:260px;overflow-y:auto"></div>
+      </div>
+      <div class="card" style="grid-column:span 2">
+        <div class="card-title">Transactions</div>
+        <input type="text" class="txn-search" id="bat-txn-search" placeholder="Search transactions..." oninput="filterBatemanTxns()">
+        <div id="bat-transactions" style="max-height:360px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </div>
+  <div class="agent-chat" id="chat-bateman">
+    <div class="achat-header"><div class="agent-avatar bateman" style="width:28px;height:28px;font-size:14px;border-radius:6px">💰</div><div><div>Patrick Bateman — CFO</div><div class="agent-tagline">Let's see Paul Allen's P&L.</div></div></div>
+    <div class="achat-actions">
+      <div class="achat-quick" onclick="quickChat('bateman','Give me this month\'s P&L')">P&L summary</div>
+      <div class="achat-quick" onclick="quickChat('bateman','Scan emails for invoices')">Scan invoices</div>
+      <div class="achat-quick" onclick="quickChat('bateman','Export this month to CSV')">Export CSV</div>
+      <div class="achat-quick" onclick="quickChat('bateman','Show pending receivables')">Receivables</div>
+      <div class="achat-quick" onclick="quickChat('bateman','Review my subscriptions and recurring costs')">Review subscriptions</div>
+      <div class="achat-quick" onclick="quickChat('bateman','What costs can I cut this month?')">What can I cut?</div>
+    </div>
+    <div class="achat-body" id="chatbody-bateman">
+      <div class="achat-msg agent-msg"><div class="agent-label">Bateman</div><div class="bubble">Let's see Paul Allen's card. Just kidding — let's see YOUR numbers.</div></div>
+    </div>
+    <div class="achat-typing" id="chattyping-bateman">Bateman is thinking...</div>
+    <div class="achat-input-row">
+      <input type="text" id="chatinput-bateman" placeholder="Talk to Bateman..." onkeydown="if(event.key==='Enter')sendAgentChat('bateman')">
+      <button onclick="sendAgentChat('bateman')">Send</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Upload Preview Modal -->
+<div class="modal-overlay" id="bat-preview-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Import Preview — <span id="bat-preview-bank">Bank Statement</span></h3>
+      <button class="modal-close" onclick="closeBatemanPreview()">×</button>
+    </div>
+    <div class="modal-body">
+      <table class="preview-table">
+        <thead><tr><th>Date</th><th>Description</th><th>Vendor</th><th>Amount</th><th>Type</th><th>Category</th></tr></thead>
+        <tbody id="bat-preview-body"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <span id="bat-preview-count" style="color:#444;font-size:12px"></span>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary" onclick="closeBatemanPreview()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmBatemanImport()">Import All</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== BOND ===== -->
+<div class="view" id="view-bond">
+<div class="agent-layout">
+  <div class="agent-content" style="overflow:hidden;display:flex;flex-direction:column">
+    <!-- Pipeline Summary Bar -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid var(--border);flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div style="font-family:var(--mono);font-size:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px">CRM Pipeline</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--accent)" id="bond-lead-count">0 leads</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="detail-action" onclick="document.getElementById('add-lead-modal').style.display='flex'" style="font-size:11px">+ Add Lead</button>
+        <button class="detail-action" onclick="document.getElementById('bond-research-modal').style.display='flex'" style="font-size:11px;background:rgba(96,165,250,0.15);color:#60a5fa">Scout Company</button>
+        <button class="detail-action" onclick="document.getElementById('bond-csv-modal').style.display='flex'" style="font-size:11px;background:rgba(96,165,250,0.15);color:#60a5fa">CSV Import</button>
+        <button class="detail-action" onclick="bondLeadMission('Find 5 e-commerce beauty brands in Europe that need performance marketing help. Research their current ads and tech stack.')" style="font-size:11px">AI Find Leads</button>
+      </div>
+    </div>
+
+    <!-- Scout Company Modal -->
+    <div id="bond-research-modal" style="display:none;position:absolute;inset:0;z-index:50;background:rgba(0,0,0,0.6);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;width:440px;max-width:90%">
+        <div style="font-family:var(--mono);font-size:12px;color:#60a5fa;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px">Scout Company</div>
+        <div style="font-size:12px;color:var(--text-dim);margin-bottom:16px">Bond will research the company, find the decision-maker, score fit, and save to CRM.</div>
+        <input type="text" class="capture-input" id="bond-research-company" placeholder="Company name (e.g. Assured Outbound)" style="width:100%;margin-bottom:12px" onkeydown="if(event.key==='Enter')bondScoutCompany()">
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="detail-action" onclick="document.getElementById('bond-research-modal').style.display='none'" style="font-size:12px">Cancel</button>
+          <button class="capture-btn" onclick="bondScoutCompany()" style="background:#60a5fa">Scout</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CSV Import Modal -->
+    <div id="bond-csv-modal" style="display:none;position:absolute;inset:0;z-index:50;background:rgba(0,0,0,0.6);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;width:520px;max-width:90%">
+        <div style="font-family:var(--mono);font-size:12px;color:#60a5fa;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px">Bulk CSV Import</div>
+        <div style="font-size:12px;color:var(--text-dim);margin-bottom:16px">Paste a CSV or list of company names. Bond will research each one, find contacts, score fit, and save all to CRM.</div>
+        <textarea class="capture-input" id="bond-csv-input" placeholder="company,website&#10;Assured Outbound,assuredoutbound.com&#10;NordBeauty,nordbeauty.dk&#10;&#10;...or just paste company names, one per line" style="width:100%;height:160px;resize:vertical;font-family:var(--mono);font-size:12px;line-height:1.6;margin-bottom:8px"></textarea>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <label class="capture-input" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:6px 12px;border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--text-dim);background:var(--surface-2)">
+            <input type="file" accept=".csv,.txt" style="display:none" onchange="bondLoadCSVFile(this)">
+            Upload .csv file
+          </label>
+          <span style="font-size:11px;color:var(--text-dim)">Max 20 companies per batch</span>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:space-between;align-items:center">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-dim);cursor:pointer">
+            <input type="checkbox" id="bond-csv-draft-emails" checked>
+            Draft emails after research
+          </label>
+          <div style="display:flex;gap:8px">
+            <button class="detail-action" onclick="document.getElementById('bond-csv-modal').style.display='none'" style="font-size:12px">Cancel</button>
+            <button class="capture-btn" onclick="bondBulkImport()" style="background:#60a5fa">Research All</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Lead Modal -->
+    <div id="add-lead-modal" style="display:none;position:absolute;inset:0;z-index:50;background:rgba(0,0,0,0.6);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;width:420px;max-width:90%">
+        <div style="font-family:var(--mono);font-size:12px;color:var(--accent);margin-bottom:12px;text-transform:uppercase;letter-spacing:1px">Add Lead</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <input type="text" class="capture-input" id="lead-company" placeholder="company name" style="width:100%">
+          <input type="text" class="capture-input" id="lead-website" placeholder="website" style="width:100%">
+          <input type="text" class="capture-input" id="lead-industry" placeholder="industry" style="width:100%">
+          <input type="text" class="capture-input" id="lead-country" placeholder="country" style="width:100%">
+          <input type="text" class="capture-input" id="lead-contact" placeholder="contact name" style="width:100%">
+          <input type="text" class="capture-input" id="lead-email" placeholder="contact email" style="width:100%">
+        </div>
+        <div style="display:flex;gap:8px">
+          <input type="text" class="capture-input" id="lead-linkedin" placeholder="linkedin url" style="flex:1">
+          <button class="capture-btn" onclick="addLeadManual();document.getElementById('add-lead-modal').style.display='none'">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kanban Board -->
+    <div id="bond-kanban" style="display:flex;gap:0;flex:1;overflow-x:auto;overflow-y:hidden">
+      <div class="kanban-col" data-status="new">
+        <div class="kanban-col-header">
+          <span class="kanban-col-dot" style="background:#555"></span>
+          <span class="kanban-col-title">New</span>
+          <span class="kanban-col-count" id="kc-new">0</span>
+        </div>
+        <div class="kanban-col-body" id="kb-new"></div>
+      </div>
+      <div class="kanban-col" data-status="contacted">
+        <div class="kanban-col-header">
+          <span class="kanban-col-dot" style="background:#60a5fa"></span>
+          <span class="kanban-col-title">Contacted</span>
+          <span class="kanban-col-count" id="kc-contacted">0</span>
+        </div>
+        <div class="kanban-col-body" id="kb-contacted"></div>
+      </div>
+      <div class="kanban-col" data-status="call_booked">
+        <div class="kanban-col-header">
+          <span class="kanban-col-dot" style="background:#fbbf24"></span>
+          <span class="kanban-col-title">Call Booked</span>
+          <span class="kanban-col-count" id="kc-call_booked">0</span>
+        </div>
+        <div class="kanban-col-body" id="kb-call_booked"></div>
+      </div>
+      <div class="kanban-col" data-status="proposal">
+        <div class="kanban-col-header">
+          <span class="kanban-col-dot" style="background:#fb923c"></span>
+          <span class="kanban-col-title">Proposal</span>
+          <span class="kanban-col-count" id="kc-proposal">0</span>
+        </div>
+        <div class="kanban-col-body" id="kb-proposal"></div>
+      </div>
+      <div class="kanban-col" data-status="negotiation">
+        <div class="kanban-col-header">
+          <span class="kanban-col-dot" style="background:#c084fc"></span>
+          <span class="kanban-col-title">Negotiation</span>
+          <span class="kanban-col-count" id="kc-negotiation">0</span>
+        </div>
+        <div class="kanban-col-body" id="kb-negotiation"></div>
+      </div>
+      <div class="kanban-col" data-status="won">
+        <div class="kanban-col-header">
+          <span class="kanban-col-dot" style="background:#00d4aa"></span>
+          <span class="kanban-col-title">Won</span>
+          <span class="kanban-col-count" id="kc-won">0</span>
+        </div>
+        <div class="kanban-col-body" id="kb-won"></div>
+      </div>
+    </div>
+
+    <!-- Bond Output (slides up over kanban) -->
+    <div class="card" style="margin:0 12px 12px;flex-shrink:0" id="bond-output-card" hidden>
+      <div class="card-title">
+        bond output
+        <span class="badge" id="bond-output-meta"></span>
+      </div>
+      <div id="bond-output" style="max-height:300px;overflow-y:auto;font-size:13px;line-height:1.7;color:#999;white-space:pre-wrap;word-break:break-word"></div>
+    </div>
+  </div>
+  <div class="agent-chat" id="chat-bond">
+    <div class="achat-header"><div class="agent-avatar bond" style="width:28px;height:28px;font-size:14px;border-radius:6px">007</div><div><div>James Bond — Lead Intel</div><div class="agent-tagline">The name's Bond.</div></div></div>
+    <div class="achat-actions">
+      <div class="achat-quick" onclick="document.getElementById('bond-research-modal').style.display='flex'">Scout company</div>
+      <div class="achat-quick" onclick="quickChat('bond','Draft cold emails for all my new leads')">Draft outreach</div>
+      <div class="achat-quick" onclick="document.getElementById('bond-csv-modal').style.display='flex'">CSV import</div>
+      <div class="achat-quick" onclick="quickChat('bond','Show my current pipeline stats')">Pipeline stats</div>
+      <div class="achat-quick" onclick="quickChat('bond','Find 5 beauty e-commerce brands in EU that need performance marketing')">Find EU leads</div>
+    </div>
+    <div class="achat-body" id="chatbody-bond">
+      <div class="achat-msg agent-msg"><div class="agent-label">Bond</div><div class="bubble">Bond. James Bond. Ready to find your next client.</div></div>
+    </div>
+    <div class="achat-typing" id="chattyping-bond">Bond is on it...</div>
+    <div class="achat-input-row">
+      <input type="text" id="chatinput-bond" placeholder="Talk to Bond..." onkeydown="if(event.key==='Enter')sendAgentChat('bond')">
+      <button onclick="sendAgentChat('bond')">Send</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===== DRAPER ===== -->
+<div class="view" id="view-draper">
+<div class="agent-layout">
+  <div class="agent-content">
+    <div class="grid">
+      <!-- Stepped Brief Builder -->
+      <div class="card" style="grid-column:span 2">
+        <div class="card-title">Creative Brief Builder</div>
+        <!-- Step indicators -->
+        <div style="display:flex;align-items:center;gap:0;margin-bottom:16px" id="draper-steps">
+          <div class="draper-step active" data-step="1" onclick="draperGoStep(1)">
+            <span class="draper-step-num">1</span>
+            <span class="draper-step-label">Client</span>
+          </div>
+          <div style="flex:1;height:1px;background:var(--border)"></div>
+          <div class="draper-step" data-step="2" onclick="draperGoStep(2)">
+            <span class="draper-step-num">2</span>
+            <span class="draper-step-label">Script Type</span>
+          </div>
+          <div style="flex:1;height:1px;background:var(--border)"></div>
+          <div class="draper-step" data-step="3" onclick="draperGoStep(3)">
+            <span class="draper-step-num">3</span>
+            <span class="draper-step-label">Brief</span>
+          </div>
+        </div>
+
+        <!-- Step 1: Select Client -->
+        <div id="draper-step-1">
+          <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px">Who is this for?</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+            <div class="achat-quick draper-client-opt" style="text-align:center;padding:12px" onclick="draperSelectClient(this,'Client')">Client</div>
+            <div class="achat-quick draper-client-opt" style="text-align:center;padding:12px" onclick="draperSelectClient(this,'BioFresh')">BioFresh</div>
+            <div class="achat-quick draper-client-opt" style="text-align:center;padding:12px" onclick="draperSelectClient(this,'Client 1')">Client 1</div>
+            <div class="achat-quick draper-client-opt" style="text-align:center;padding:12px" onclick="draperSelectClient(this,'Client 2')">Client 2</div>
+          </div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <input type="text" class="capture-input" id="draper-client-custom" placeholder="or type a client name..." style="flex:1">
+            <button class="capture-btn" onclick="draperSelectClient(null,document.getElementById('draper-client-custom').value);draperGoStep(2)">Next →</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Script Type -->
+        <div id="draper-step-2" style="display:none">
+          <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px">What are we creating?</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+            <div class="achat-quick draper-format-opt" style="display:block;text-align:left;padding:12px" onclick="draperSelectFormat(this,'ugc')">
+              <div style="color:#00d4aa;font-weight:600;font-size:12px">UGC Script</div>
+              <div style="color:#555;font-size:11px;margin-top:2px">Testimonial / problem-solution format</div>
+            </div>
+            <div class="achat-quick draper-format-opt" style="display:block;text-align:left;padding:12px" onclick="draperSelectFormat(this,'vsl')">
+              <div style="color:#00d4aa;font-weight:600;font-size:12px">VSL Script</div>
+              <div style="color:#555;font-size:11px;margin-top:2px">Long-form sales video (PAS/AIDA)</div>
+            </div>
+            <div class="achat-quick draper-format-opt" style="display:block;text-align:left;padding:12px" onclick="draperSelectFormat(this,'hook_set')">
+              <div style="color:#00d4aa;font-weight:600;font-size:12px">Hook Variations</div>
+              <div style="color:#555;font-size:11px;margin-top:2px">10 hooks — curiosity, proof, contrarian</div>
+            </div>
+            <div class="achat-quick draper-format-opt" style="display:block;text-align:left;padding:12px" onclick="draperSelectFormat(this,'static')">
+              <div style="color:#00d4aa;font-weight:600;font-size:12px">Static Ad Copy</div>
+              <div style="color:#555;font-size:11px;margin-top:2px">Headline + body + CTA sets</div>
+            </div>
+            <div class="achat-quick draper-format-opt" style="display:block;text-align:left;padding:12px" onclick="draperSelectFormat(this,'google_rsa')">
+              <div style="color:#00d4aa;font-weight:600;font-size:12px">Google RSA</div>
+              <div style="color:#555;font-size:11px;margin-top:2px">15 headlines + 4 descriptions</div>
+            </div>
+            <div class="achat-quick draper-format-opt" style="display:block;text-align:left;padding:12px" onclick="draperSelectFormat(this,'carousel')">
+              <div style="color:#00d4aa;font-weight:600;font-size:12px">Carousel</div>
+              <div style="color:#555;font-size:11px;margin-top:2px">Multi-slide story ad</div>
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;justify-content:space-between">
+            <button class="detail-action" onclick="draperGoStep(1)">← Back</button>
+            <button class="capture-btn" onclick="draperGoStep(3)">Next →</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Brief Details -->
+        <div id="draper-step-3" style="display:none">
+          <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px">
+            Creating <span style="color:#00d4aa" id="draper-summary-format">—</span> for <span style="color:#00d4aa" id="draper-summary-client">—</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+            <select class="capture-select" id="draper-platform" style="width:100%">
+              <option value="Meta">Meta</option>
+              <option value="TikTok">TikTok</option>
+              <option value="Google">Google</option>
+              <option value="YouTube">YouTube</option>
+            </select>
+            <select class="capture-select" id="draper-duration" style="width:100%">
+              <option value="15s">15 seconds</option>
+              <option value="30s">30 seconds</option>
+              <option value="60s">60 seconds</option>
+              <option value="90s+">90s+ (long form)</option>
+              <option value="text">Text only</option>
+            </select>
+          </div>
+          <input type="text" class="capture-input" id="draper-brief-input" placeholder="Add context: target audience, product, angle, tone..." style="width:100%;margin-bottom:10px">
+          <div style="display:flex;gap:8px;justify-content:space-between">
+            <button class="detail-action" onclick="draperGoStep(2)">← Back</button>
+            <button class="capture-btn" onclick="launchDraperScript()" style="padding:8px 24px">Create Script</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Script Library -->
+      <div class="card" style="grid-column:span 2">
+        <div class="card-title">Script Library <span class="badge" id="draper-saved-count">0</span></div>
+        <div id="draper-saved-list" style="max-height:320px;overflow-y:auto">
+          <div class="empty">No saved scripts yet. Create one to get started.</div>
+        </div>
+      </div>
+
+      <!-- Creative Output -->
+      <div class="card" style="grid-column:span 2" id="draper-output-card" hidden>
+        <div class="card-title">
+          Creative Output
+          <span class="badge" id="draper-output-meta"></span>
+          <div style="margin-left:auto;display:flex;gap:6px">
+            <button class="detail-action" onclick="saveDraperOutput()" id="draper-save-btn">Save to Library</button>
+            <button class="detail-action" onclick="sendToNotion('script')" id="draper-notion-btn">Save to Notion</button>
+            <button class="detail-action" onclick="copyDraperOutput()">Copy All</button>
+          </div>
+        </div>
+        <div id="draper-output" style="max-height:500px;overflow-y:auto;font-size:13px;line-height:1.7;color:#999;white-space:pre-wrap;word-break:break-word"></div>
+      </div>
+    </div>
+  </div>
+  <div class="agent-chat" id="chat-draper">
+    <div class="achat-header"><div class="agent-avatar draper" style="width:28px;height:28px;font-size:14px;border-radius:6px">🥃</div><div><div>Don Draper — Copywriter</div><div class="agent-tagline">Make it simple, but significant.</div></div></div>
+    <div class="achat-actions">
+      <div class="achat-quick" onclick="quickChat('draper','Write a UGC script for a skincare serum')">UGC script</div>
+      <div class="achat-quick" onclick="quickChat('draper','Meta ad copy for a flash sale')">Meta ad copy</div>
+      <div class="achat-quick" onclick="quickChat('draper','5 hook variations for anti-aging angle')">Hook variations</div>
+      <div class="achat-quick" onclick="quickChat('draper','Google Ads headlines for wellness brand')">Google Ads</div>
+    </div>
+    <div class="achat-body" id="chatbody-draper">
+      <div class="achat-msg agent-msg"><div class="agent-label">Draper</div><div class="bubble">People want to be told what to do so badly that they'll listen to anyone. What are we selling?</div></div>
+    </div>
+    <div class="achat-typing" id="chattyping-draper">Draper is crafting...</div>
+    <div class="achat-input-row">
+      <input type="text" id="chatinput-draper" placeholder="Talk to Draper..." onkeydown="if(event.key==='Enter')sendAgentChat('draper')">
+      <button onclick="sendAgentChat('draper')">Send</button>
+    </div>
+  </div>
+</div>
+</div>
+
+

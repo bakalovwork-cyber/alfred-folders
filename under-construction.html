@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>Under Construction — Alfred</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060608;
+  --surface: #0c0c10;
+  --border: #1a1a24;
+  --text: #c8ccd4;
+  --text-dim: #555566;
+  --text-muted: #3a3a4a;
+  --accent: #00d4aa;
+  --accent-dim: #00d4aa30;
+  --yellow: #fbbf24;
+  --yellow-dim: #fbbf2420;
+  --mono: 'JetBrains Mono', 'SF Mono', monospace;
+  --sans: 'DM Sans', -apple-system, sans-serif;
+  --display: 'Space Grotesk', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  padding-top: 44px;
+}
+
+/* Diagonal construction lines background */
+body::before {
+  content: '';
+  position: fixed;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 18px,
+    #0a0a0e 18px,
+    #0a0a0e 20px
+  );
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Yellow hazard stripes at top and bottom */
+.hazard-stripe {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--yellow) 0px,
+    var(--yellow) 20px,
+    #060608 20px,
+    #060608 40px
+  );
+  z-index: 2;
+}
+.hazard-stripe.top { top: 0; }
+.hazard-stripe.bottom { bottom: 0; }
+
+.container {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 40px;
+  max-width: 480px;
+}
+
+.lock-icon {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 28px;
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+}
+
+.lock-icon svg {
+  width: 36px;
+  height: 36px;
+  fill: var(--yellow);
+  opacity: 0.8;
+}
+
+.agent-name {
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 700;
+  color: #e5e5e5;
+  margin-bottom: 8px;
+  letter-spacing: -0.5px;
+}
+
+.status-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--yellow);
+  background: var(--yellow-dim);
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  padding: 6px 16px;
+  border-radius: 100px;
+  margin-bottom: 24px;
+}
+
+.message {
+  font-size: 15px;
+  color: var(--text-dim);
+  line-height: 1.7;
+  margin-bottom: 32px;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 10px 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+}
+
+.back-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: #fff;
+}
+
+.terminal-line {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 40px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: left;
+}
+
+.terminal-line .prompt { color: var(--accent); }
+.terminal-line .cmd { color: var(--text-dim); }
+.terminal-line .blink {
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  background: var(--accent);
+  vertical-align: middle;
+  margin-left: 2px;
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="hazard-stripe top"></div>
+<div class="hazard-stripe bottom"></div>
+
+<div class="container">
+  <div class="lock-icon">
+    <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+  </div>
+
+  <div class="agent-name" id="agent-title">Agent</div>
+  <div class="status-badge">Under Construction</div>
+
+  <div class="message">
+    This agent is currently being built. Access is locked until deployment is complete.
+  </div>
+
+  <a href="/" class="back-btn">&#8592; Back to Command Center</a>
+
+  <div class="terminal-line">
+    <span class="prompt">$</span> <span class="cmd">deploying agent ... building</span><span class="blink"></span>
+  </div>
+</div>
+
+<script>
+// Set agent name from URL
+const path = window.location.pathname.replace(/^\//, '').replace(/-/g, ' ');
+const title = names[path] || path.charAt(0).toUpperCase() + path.slice(1);
+document.getElementById('agent-title').textContent = title;
+document.title = title + ' — Under Construction';
+</script>
+</body>
+</html>

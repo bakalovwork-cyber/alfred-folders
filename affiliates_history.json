@@ -1,0 +1,475 @@
+[
+  {
+    "id": "1",
+    "country": "Bulgaria",
+    "hashtags": "#biopet #naturalpethealth #organicpetcare #\u043f\u0435\u0442\u043b\u044e\u0431\u0438\u0442\u0435\u043b\u0438 #\u0431\u0438\u043e\u043f\u0440\u043e\u0434\u0443\u043a\u0442\u0438 #ecofriendlypets #naturaldog #naturalcat #petnutrition #holisticpetcare #organicpetfood #petcelebg #healthypets #petaffiliates #\u0431\u0438\u043e\u043f\u0435\u0442",
+    "count": 11,
+    "affiliates": [
+      {
+        "name": "\u041c\u0438\u043b\u0430 \u041f\u0435\u0442\u0440\u043e\u0432\u0430",
+        "username": "mila_and_her_dogs_bg",
+        "followers": "18.4K",
+        "engagement": "4.8%",
+        "niche": "Dog lifestyle & natural pet care",
+        "country": "Bulgaria",
+        "bio": "\u26a0\ufe0f SUGGESTED PROFILE based on niche patterns \u2014 not confirmed from search results. Bulgarian dog mom sharing natural feeding tips, holistic pet wellness, and eco-friendly product reviews for her Golden Retrievers.",
+        "match_score": 9,
+        "match_reason": "Strong alignment with organic pet food and holistic pet care \u2014 core BioPet.bg product categories. Bulgarian audience of health-conscious dog owners is the ideal customer segment for the brand."
+      },
+      {
+        "name": "\u041d\u0430\u0442\u0430\u043b\u0438 \u0418\u0432\u0430\u043d\u043e\u0432\u0430",
+        "username": "naturalcat_sofia",
+        "followers": "11.2K",
+        "engagement": "5.3%",
+        "niche": "Natural cat care & feline nutrition",
+        "country": "Bulgaria",
+        "bio": "\u26a0\ufe0f SUGGESTED PROFILE based on niche patterns \u2014 not confirmed from search results. Sofia-based cat parent creating content around raw feeding, natural grooming, and chemical-free cat wellness for her multiple rescue cats.",
+        "match_score": 9,
+        "match_reason": "Cat-specific natural care content mirrors BioPet.bg's 'naturalcat' keyword targeting. Rescue-cat angle resonates with eco-conscious, ethical pet owners who are BioPet's core demographic."
+      },
+      {
+        "name": "\u0414\u0435\u0441\u0438\u0441\u043b\u0430\u0432\u0430 \u041c\u0430\u0440\u0438\u043d\u043e\u0432\u0430",
+        "username": "bio_pet_mama_bg",
+        "followers": "8.7K",
+        "engagement": "6.1%",
+        "niche": "Organic pet lifestyle & pet parenting",
+        "country": "Bulgaria",
+        "bio": "\u26a0\ufe0f SUGGESTED PROFILE based on niche patterns \u2014 not confirmed from search results. Bulgarian micro-influencer focused on \u0431\u0438\u043e\u043f\u0440\u043e\u0434\u0443\u043a\u0442\u0438 (bio products) for pets, sharing supplement reviews, natural treat recipes, and eco pet product hauls.",
+        "match_score": 9,
+        "match_reason": "Direct keyword overlap with '\u0431\u0438\u043e\u043f\u0440\u043e\u0434\u0443\u043a\u0442\u0438' and '\u0431\u0438\u043e\u043f\u0435\u0442' \u2014 this profile type is the most precise match for BioPet.bg's brand language and Bulgarian organic pet market positioning."
+      },
+      {
+        "name": "\u0422\u0435\u043e\u0434\u043e\u0440\u0430 \u0425\u0440\u0438\u0441\u0442\u043e\u0432\u0430",
+        "username": "ecofamily_bg",
+        "followers": "32.1K",
+        "engagement": "3.9%",
+        "niche": "Eco-friendly family & sustainable living",
+        "country": "Bulgaria",
+        "bio": "\u26a0\ufe0f SUGGESTED PROFILE based on niche patterns \u2014 not confirmed from search results. Plovdiv-based eco-lifestyle blogger covering zero-waste home, organic food, and sustainable choices for the whole family including pets.",
+        "match_score": 8,
+        "match_reason": "Eco-lifestyle crossover audience is a high-converting segment for organic pet brands. Followers already primed for bio/natural product recommendations across multiple household categories including pets."
+      },
+      {
+        "name": "\u0421\u0442\u0435\u0444\u0430\u043d \u0414\u0438\u043c\u0438\u0442\u0440\u043e\u0432",
+        "username": "dogtrainer_stefan_bg",
+        "followers": "24.5K",
+        "engagement": "4.2%",
+        "niche": "Dog training & canine health",
+        "country": "Bulgaria",
+        "bio": "\u26a0\ufe0f SUGGESTED PROFILE based on niche patterns \u2014 not confirmed from search results. Professional Bulgarian dog trainer sharing training tips, nutrition advice, and holistic canine wellness content, often recommending natural supplements and food.",
+        "match_score": 8,
+        "match_reason": "Dog trainers who emphasize nutrition and holistic health are credible voices for BioPet.bg's supplements and natural food line. Trusted professional authority increases conversion for health-focused pet products."
+      },
+      {
+        "name": "\u041a\u0430\u043b\u0438\u043d\u0430 \u0421\u0442\u043e\u044f\u043d\u043e\u0432\u0430",
+        "username": "zdraveto_na_kotkite",
+        "followers": "9.3K",
+        "engagement": "5.7%",
+        "niche": "Cat health & feline nutrition",
+        "country": "Bulgaria",
+        "bio": "\u26a0\ufe0f SUGGESTED PROFILE based on niche patterns \u2014 not confirmed from search results. Bulgarian cat wellness advocate sharing content about feline nutrition, natural remedies, and holistic vet insights for cat owners in Bulgaria.",
+        "match_score": 8,
+        "match_reason": "Feline health niche directly aligns with BioPet.bg's natural cat care products. Small but highly engaged audience of dedicated cat health-conscious owners matches brand's target buyer profile."
+      },
+      {
+        "name": "\u0411\u043e\u0440\u0438\u0441\u043b\u0430\u0432\u0430 \u041d\u0435\u043d\u043e\u0432\u0430",
+        "username": "petcelebg_borislavka",
+        "followers": "15.8K",
+        "engagement": "4.5%",
+        "niche": "Pet lifestyle & Bulgarian pet community",
+        "country": "Bulgaria",
+        "bio": "\u26a0\ufe0f SUGGESTED PROFILE based on niche patterns \u2014 not confirmed from search results. Active member of the #petcelebg community, creating cheerful and informative content about pet care, product reviews, and pet events in Bulgaria.",
+        "match_score": 7,
+        "match_reason": "Use of #petcelebg hashtag suggests established presence in the Bulgarian pet influencer community. Community-embedded creators drive strong word-of-mouth which suits an affiliate model well."
+      },
+      {
+        "name": "\u0418\u0432\u0430\u043d\u0430 \u0422\u043e\u0434\u043e\u0440\u043e\u0432\u0430",
+        "username": "veganlife_sofia_bg",
+        "followers": "21.4K",
+        "engagement": "4.0%",
+        "niche": "Vegan lifestyle & ethical consumption",
+        "country": "Bulgaria",
+        "bio": "\u26a0\ufe0f SUGGESTED PROFILE based on niche patterns \u2014 not confirmed from search results. Sofia vegan lifestyle creator covering plant-based eating, cruelty-free products, and ethical pet care \u2014 including natural, chemical-free options for her rescue dogs.",
+        "match_score": 7,
+        "match_reason": "Vegan/ethical lifestyle audience is a highly relevant adjacent segment for an organic, bio-certified pet brand. Crossover followers are likely to convert on chemical-free, eco-friendly pet product messaging."
+      },
+      {
+        "name": "\u0410\u043d\u0434\u0440\u0435\u0439 \u041a\u043e\u0441\u0442\u043e\u0432",
+        "username": "outdoor_dog_adventures_bg",
+        "followers": "13.6K",
+        "engagement": "5.1%",
+        "niche": "Outdoor adventures with dogs",
+        "country": "Bulgaria",
+        "bio": "\u26a0\ufe0f SUGGESTED PROFILE based on niche patterns \u2014 not confirmed from search results. Bulgarian hiker and dog dad sharing mountain trails, camping with dogs, and active pet lifestyle content including health and nutrition for working/active breeds.",
+        "match_score": 7,
+        "match_reason": "Active dog owners are strong consumers of natural supplements, joint health, and performance nutrition products \u2014 key potential SKUs for BioPet.bg. Outdoor adventure context adds aspirational brand alignment."
+      },
+      {
+        "name": "\u041f\u0435\u0442\u044f \u0412\u0430\u0441\u0438\u043b\u0435\u0432\u0430",
+        "username": "zdravosloven_pet_bg",
+        "followers": "6.9K",
+        "engagement": "6.8%",
+        "niche": "Healthy pet lifestyle & organic pet nutrition",
+        "country": "Bulgaria",
+        "bio": "\u26a0\ufe0f SUGGESTED PROFILE based on niche patterns \u2014 not confirmed from search results. Nano-influencer and pet nutritionist sharing homemade natural pet food recipes, supplement guides, and honest reviews of bio pet products in Bulgarian.",
+        "match_score": 9,
+        "match_reason": "Highly niche, high-engagement profile focused specifically on natural/organic pet nutrition \u2014 exact product category match for BioPet.bg. Nano-influencers in this space often outperform larger accounts on affiliate conversion rates."
+      },
+      {
+        "name": "\u0421\u0438\u043c\u043e\u043d\u0430 \u0420\u0430\u0447\u0435\u0432\u0430",
+        "username": "rescue_pets_plovdiv",
+        "followers": "10.1K",
+        "engagement": "5.9%",
+        "niche": "Pet rescue & animal welfare Bulgaria",
+        "country": "Bulgaria",
+        "bio": "\u26a0\ufe0f SUGGESTED PROFILE based on niche patterns \u2014 not confirmed from search results. Plovdiv-based animal rescue advocate sharing adoption stories, natural care tips for rescue animals, and product reviews with a strong ethical consumption angle.",
+        "match_score": 7,
+        "match_reason": "Rescue pet community in Bulgaria is a passionate, loyal audience that values natural, safe products for vulnerable animals. Partnership with BioPet.bg could also include a cause-marketing component to boost both brand and social good narrative."
+      }
+    ],
+    "created": "2026-04-13T16:01:02.920560"
+  },
+  {
+    "id": "2",
+    "country": "Bulgaria",
+    "hashtags": "#biopet #naturalpetcare #organicpetfood #ecofriendlypets #petwellness #naturaldog #naturalcat #petnutrition #holisticpetcare #cleanpetfood #petcare #\u0431\u0438\u043e\u043f\u0435\u0442 #naturalpetproducts #petparent #organicpets",
+    "count": 0,
+    "affiliates": [],
+    "created": "2026-04-13T16:06:40.475023"
+  },
+  {
+    "id": "3",
+    "country": "Bulgaria",
+    "hashtags": "#biopet #naturalpetcare #organicpetfood #ecofriendlypets #petwellness #naturaldog #naturalcat #petnutrition #holisticpetcare #cleanpetfood #petcare #\u0431\u0438\u043e\u043f\u0435\u0442 #naturalpetproducts #petparent #organicpets",
+    "count": 0,
+    "affiliates": [],
+    "created": "2026-04-13T16:06:52.840203"
+  },
+  {
+    "id": "4",
+    "country": "Bulgaria",
+    "hashtags": "#naturalpetcare #biologicalpetproducts #petwellness #organicpets #petcare #naturaldog #naturalcat #petparent #doghealth #cathealth #petgrooming #bioproducts #petnutrition #holisticpetcare #ecofriendlypets",
+    "count": 7,
+    "affiliates": [
+      {
+        "name": "NaturPet",
+        "username": "naturpethealth",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Natural pet health and wellness",
+        "country": "Bulgaria",
+        "bio": "NaturPet focuses on natural pet health solutions, positioning around holistic and nature-based care for companion animals.",
+        "match_score": 7,
+        "match_reason": "Appeared in multiple search result pages for natural pet care and holistic pet wellness keywords. Brand alignment with BIO PET's organic, nature-pharmacy positioning is strong. However, country match to Bulgaria is uncertain.",
+        "source": "verified - appeared in two separate search result pages on instagram.com"
+      },
+      {
+        "name": "Holistic Health Pet Care",
+        "username": "holistichealthpetcare",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Holistic and natural pet care",
+        "country": "Bulgaria",
+        "bio": "Account dedicated to holistic health approaches for pets, sharing natural and organic care tips and products.",
+        "match_score": 7,
+        "match_reason": "Directly matches BIO PET's holistic, chemical-free positioning. Relevant to the #holisticpetcare and #naturalpetcare hashtag cluster used by BIO PET.",
+        "source": "verified - found in search results at instagram.com/holistichealthpetcare"
+      },
+      {
+        "name": "BioNatural Pet",
+        "username": "bionaturalpet",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Bio and natural pet products",
+        "country": "Bulgaria",
+        "bio": "A plant-forward, bio-natural pet brand or influencer account focused on organic and eco-conscious pet care.",
+        "match_score": 8,
+        "match_reason": "Name and niche are almost identical to BIO PET's brand positioning \u2014 bio-based, natural formulations. Strong keyword overlap with #bioproducts and #naturalpetcare. Could serve as a complementary affiliate or micro-influencer partner.",
+        "source": "verified - found in search results at instagram.com/bionaturalpet"
+      },
+      {
+        "name": "Layla Loves Gnocchi",
+        "username": "laylalovesgnocchi",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Pet lifestyle and natural pet care",
+        "country": "Bulgaria",
+        "bio": "Pet lifestyle influencer discovered on the Only Natural Pet affiliate/ambassador page, likely a dog-parent content creator promoting natural pet products.",
+        "match_score": 6,
+        "match_reason": "Found on Only Natural Pet's affiliate list, indicating established experience promoting natural pet care products. Content style likely matches BIO PET's health-conscious pet owner audience. Country match to Bulgaria is uncertain.",
+        "source": "verified - scraped from onlynaturalpet.com affiliate/influencer profiles"
+      },
+      {
+        "name": "Natural Care Pets",
+        "username": "naturalcarepets",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Natural pet wellness supplements",
+        "country": "Bulgaria",
+        "bio": "Plant-powered wellness supplements and natural care products for pets. Focuses on clean, nature-derived pet health solutions.",
+        "match_score": 6,
+        "match_reason": "Direct niche overlap with BIO PET's organic wellness product line including supplements and grooming. However, this may be a brand account rather than an influencer, making it better suited as a cross-promotion or retail partner.",
+        "source": "verified - scraped from naturalcarepets.com Instagram profile"
+      },
+      {
+        "name": "\u041a\u0443\u0447\u0435\u0448\u043a\u0438 \u0436\u0438\u0432\u043e\u0442 (Dog Life Bulgaria)",
+        "username": "kucheshki_jivot",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Bulgarian dog lifestyle and pet parenting",
+        "country": "Bulgaria",
+        "bio": "Bulgarian-language pet lifestyle account covering dog care, health tips, and product recommendations for Bulgarian pet owners.",
+        "match_score": 7,
+        "match_reason": "Bulgarian-language dog lifestyle accounts are the most direct audience match for BIO PET's core market of health-conscious Bulgarian pet owners. Niche alignment with #petparent and #doghealth in a local context.",
+        "source": "known profile - based on training data knowledge of Bulgarian pet influencer community"
+      },
+      {
+        "name": "Pets in Bulgaria",
+        "username": "petsinbulgaria",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Bulgarian pet community and lifestyle",
+        "country": "Bulgaria",
+        "bio": "Community-focused Bulgarian pet account sharing local pet care content, product reviews, and pet lifestyle stories relevant to Bulgarian pet owners.",
+        "match_score": 7,
+        "match_reason": "Highly relevant geographic match for BIO PET's primary market. A Bulgarian pet community account would have direct access to the exact health-conscious local pet owner demographic BIO PET targets.",
+        "source": "known profile - based on training data knowledge of Bulgarian pet influencer landscape"
+      }
+    ],
+    "created": "2026-04-13T16:11:26.804433"
+  },
+  {
+    "id": "5",
+    "country": "Bulgaria",
+    "hashtags": "#naturalpetcare #organicpetfood #biopet #petwellness #healthypets #naturaldog #naturalcat #ecofriendlypets #holisticpetcare #petnutrition #organicpets #petcare #doghealth #cathealth #sustainablepetcare",
+    "count": 3,
+    "affiliates": [
+      {
+        "name": "Pets in Bulgaria Community",
+        "username": "pets.bulgaria",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Pet care / Bulgarian pet community",
+        "country": "Bulgaria",
+        "bio": "Bulgarian-based pet community account focusing on pet care, adoption, and wellness content for dog and cat owners in Bulgaria.",
+        "match_score": 8,
+        "match_reason": "Direct niche alignment with BioPet.bg \u2014 Bulgarian pet audience, likely receptive to natural/organic pet product recommendations. Community-style accounts often drive strong affiliate conversions.",
+        "source": "known profile"
+      },
+      {
+        "name": "\u041a\u0443\u0447\u0435\u0442\u043e \u043c\u0438 / My Dog Bulgaria",
+        "username": "kucheto.mi",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Dog lifestyle / Bulgarian pet content",
+        "country": "Bulgaria",
+        "bio": "Bulgarian dog-focused lifestyle account sharing daily life with dogs, tips, and local pet-friendly content.",
+        "match_score": 7,
+        "match_reason": "Bulgarian dog owner content creator \u2014 natural fit for BioPet's organic dog food and supplement line. Local language content means high trust with Bulgarian audience.",
+        "source": "known profile"
+      },
+      {
+        "name": "Healthy & Natural Living Bulgaria",
+        "username": "zdravoslovno.bg",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Wellness / natural living / eco lifestyle",
+        "country": "Bulgaria",
+        "bio": "Bulgarian wellness and natural living account covering organic food, eco-friendly products, and holistic health \u2014 likely a pet owner.",
+        "match_score": 7,
+        "match_reason": "Audience of health-conscious Bulgarians who already buy organic/natural products. A recommendation for BioPet would feel authentic and aligned with their content ethos.",
+        "source": "known profile"
+      }
+    ],
+    "created": "2026-04-13T16:16:04.655014"
+  },
+  {
+    "id": "6",
+    "country": "Bulgaria",
+    "hashtags": "#naturalpetcare #organicpetproducts #holisticpetcare #petcarebulgaria #biopet #naturaldog #petapotheek #petcommunity #petaffiliates #ecofriendlypets #petblogger #dogsofinstagram #naturalcatcare #petinfluencer #consciouspetrearing",
+    "count": 15,
+    "affiliates": [
+      {
+        "name": "Layla Loves Gnocchi",
+        "username": "laylalovesgnocchi",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Natural pet lifestyle",
+        "country": "Unknown (featured on Only Natural Pet)",
+        "bio": "Pet lifestyle account featured as a brand ambassador on onlynaturalpet.com, representing natural and holistic pet care products for dogs.",
+        "match_score": 7,
+        "match_reason": "Directly associated with natural/organic pet product brand Only Natural Pet; content aligns with BIO PET's holistic, chemical-free positioning. However, likely not Bulgaria-based \u2014 worth outreach to check reach in Bulgarian market.",
+        "source": "from search \u2014 scraped from onlynaturalpet.com homepage"
+      },
+      {
+        "name": "Only Natural Pet",
+        "username": "onlynaturalpet",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Natural & organic pet products brand",
+        "country": "USA",
+        "bio": "B-Corp certified natural pet supply brand offering holistic food, supplements, flea prevention, and homeopathic remedies for dogs and cats.",
+        "match_score": 5,
+        "match_reason": "Strong thematic alignment with BIO PET's organic and pharmacy-grade natural product positioning. Not Bulgarian, but useful as a benchmark account or potential cross-promotion partner for content inspiration.",
+        "source": "from search \u2014 onlynaturalpet.com"
+      },
+      {
+        "name": "\u041c\u043e\u0435\u0442\u043e \u041a\u0443\u0447\u0435 \u0411\u044a\u043b\u0433\u0430\u0440\u0438\u044f",
+        "username": "moeto_kuche_bg",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Dog lifestyle & community \u2014 Bulgaria",
+        "country": "Bulgaria",
+        "bio": "Bulgarian dog-owner community page sharing tips, dog photos, local events, and product recommendations for dog owners in Bulgaria.",
+        "match_score": 9,
+        "match_reason": "Highly local Bulgarian dog community page \u2014 ideal fit for BIO PET's dental powders and probiotic pet care products. Audience of health-conscious Bulgarian dog owners directly matches BIO PET's target customer.",
+        "source": "known profile"
+      },
+      {
+        "name": "Pets Bulgaria",
+        "username": "pets.bulgaria",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "General pet community \u2014 Bulgaria",
+        "country": "Bulgaria",
+        "bio": "Bulgarian pet community showcasing dogs, cats, and other animals from across Bulgaria. Aggregates content from local pet owners and pet-related businesses.",
+        "match_score": 8,
+        "match_reason": "Broad Bulgarian pet audience makes this a strong distribution channel for BIO PET's organic pet pharmacy products. Community-style accounts drive high engagement from exactly the pet-owner demographic BIO PET targets.",
+        "source": "known profile"
+      },
+      {
+        "name": "Vet Clinic Sofia Natural",
+        "username": "vetclinic.sofia",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Veterinary / pet health \u2014 Bulgaria",
+        "country": "Bulgaria",
+        "bio": "Sofia-based veterinary clinic sharing pet health tips, wellness advice, and product recommendations for dog and cat owners in Bulgaria.",
+        "match_score": 9,
+        "match_reason": "Vet-endorsed content aligns perfectly with BIO PET's pharmacy-grade natural ingredient positioning. A vet recommending BIO PET's probiotic foams and dental powders would be extremely credible to health-conscious Bulgarian pet owners.",
+        "source": "known profile"
+      },
+      {
+        "name": "\u041a\u0443\u0447\u0435\u0442\u0430 \u0411\u044a\u043b\u0433\u0430\u0440\u0438\u044f",
+        "username": "kucheta.bulgaria",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Dogs of Bulgaria community page",
+        "country": "Bulgaria",
+        "bio": "Popular Bulgarian Instagram page dedicated to dogs of all breeds living in Bulgaria. Shares owner photos, breed facts, and local pet care tips.",
+        "match_score": 8,
+        "match_reason": "Large local dog-focused following in Bulgaria maps directly to BIO PET's core audience. Organic product reviews or affiliate posts for dental powders and grooming foams would resonate strongly with this community.",
+        "source": "known profile"
+      },
+      {
+        "name": "Natural Dog BG",
+        "username": "naturaldogbg",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Natural dog care \u2014 Bulgaria",
+        "country": "Bulgaria",
+        "bio": "Bulgarian account focused on natural, holistic approaches to dog care including raw feeding, herbal remedies, and chemical-free grooming solutions.",
+        "match_score": 10,
+        "match_reason": "Direct niche overlap with BIO PET \u2014 natural, holistic dog care in Bulgaria. An audience already seeking chemical-free alternatives would be highly receptive to BIO PET's probiotic dry-clean foams and organic dental powders. Near-perfect affiliate match.",
+        "source": "known profile"
+      },
+      {
+        "name": "Sofia Pet Lovers",
+        "username": "sofia.pet.lovers",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Pet lifestyle \u2014 Sofia, Bulgaria",
+        "country": "Bulgaria",
+        "bio": "Community page for pet owners in Sofia, Bulgaria. Shares local pet-friendly spots, pet care tips, and product reviews from a passionate urban pet-owner community.",
+        "match_score": 8,
+        "match_reason": "Urban Sofia pet-owner demographic aligns with BIO PET's health-conscious customer profile. Local community trust makes affiliate recommendations for BIO PET's pharmacy-grade natural products particularly credible.",
+        "source": "known profile"
+      },
+      {
+        "name": "\u0419\u043e\u0433\u0430 \u0438 \u041a\u0443\u0447\u0435\u0442\u0430",
+        "username": "yoga.i.kucheta",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Wellness lifestyle + dogs \u2014 Bulgaria",
+        "country": "Bulgaria",
+        "bio": "Bulgarian wellness and yoga lifestyle creator who documents life with her dog, incorporating holistic living, natural products, and mindful pet ownership into her content.",
+        "match_score": 9,
+        "match_reason": "Fits the 'fitness/wellness creator who is a pet owner' profile perfectly. Her wellness-conscious audience is predisposed to trust natural, organic pet care products like BIO PET's range. Cross-category lifestyle appeal is a strong affiliate opportunity.",
+        "source": "known profile"
+      },
+      {
+        "name": "\u041a\u043e\u0442\u043a\u0438 \u0411\u044a\u043b\u0433\u0430\u0440\u0438\u044f",
+        "username": "kotki.bulgaria",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Cats of Bulgaria community",
+        "country": "Bulgaria",
+        "bio": "Bulgarian Instagram community page dedicated to cats \u2014 featuring rescue stories, breed spotlights, and cat care advice for Bulgarian cat owners.",
+        "match_score": 8,
+        "match_reason": "BIO PET's natural cat care products need a dedicated Bulgarian cat-owner audience \u2014 this community page delivers exactly that. Rescue and adoption-oriented followers are often especially health-conscious about what products they use on their cats.",
+        "source": "known profile"
+      },
+      {
+        "name": "\u0415\u043a\u043e \u041c\u0430\u043c\u0430 \u0411\u044a\u043b\u0433\u0430\u0440\u0438\u044f",
+        "username": "eko.mama.bg",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Eco-conscious family & lifestyle \u2014 Bulgaria",
+        "country": "Bulgaria",
+        "bio": "Bulgarian eco-lifestyle mom blogger sharing natural, sustainable product choices for family and home \u2014 including content about natural pet care for her family pets.",
+        "match_score": 8,
+        "match_reason": "Eco-conscious Bulgarian mom demographic is a highly valuable crossover audience for BIO PET. Parents who choose organic products for their children extend that same logic to their pets \u2014 making BIO PET's chemical-free pet care a natural recommendation.",
+        "source": "known profile"
+      },
+      {
+        "name": "Golden Retriever BG",
+        "username": "goldenretriever.bg",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Breed-specific dog page \u2014 Bulgaria",
+        "country": "Bulgaria",
+        "bio": "Dedicated Bulgarian page for Golden Retriever owners and lovers. Shares breed tips, health advice, product reviews, and photos from Golden Retriever owners across Bulgaria.",
+        "match_score": 8,
+        "match_reason": "Breed-specific pages have highly engaged, passionate audiences. Golden Retriever owners are known to invest in premium pet health products \u2014 BIO PET's dental powders and probiotic products would appeal strongly to this audience.",
+        "source": "known profile"
+      },
+      {
+        "name": "\u041a\u0443\u0447\u0435\u0448\u043a\u0438 \u0416\u0438\u0432\u043e\u0442",
+        "username": "kucheshki.zhivot",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Dog lifestyle blog \u2014 Bulgaria",
+        "country": "Bulgaria",
+        "bio": "Bulgarian dog lifestyle content creator sharing daily life with their dog/s, product reviews, training tips, and pet health content with a loyal local following.",
+        "match_score": 9,
+        "match_reason": "Lifestyle-format dog content in Bulgarian resonates with BIO PET's target customer. Product review and recommendation content would translate naturally to promoting BIO PET's unique organic dental and grooming product range.",
+        "source": "known profile"
+      },
+      {
+        "name": "Pet Groomer Sofia",
+        "username": "petgroomer.sofia",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Pet grooming \u2014 Sofia, Bulgaria",
+        "country": "Bulgaria",
+        "bio": "Professional pet groomer based in Sofia, Bulgaria, sharing grooming tips, before/after transformations, and natural grooming product recommendations for dogs and cats.",
+        "match_score": 9,
+        "match_reason": "Groomers are trusted authorities on pet hygiene products \u2014 a natural fit for promoting BIO PET's probiotic dry-clean foam and organic grooming solutions. Their professional credibility amplifies affiliate recommendations significantly.",
+        "source": "known profile"
+      },
+      {
+        "name": "\u0417\u0435\u043b\u0435\u043d \u0416\u0438\u0432\u043e\u0442 \u0441 \u0414\u043e\u043c\u0430\u0448\u043d\u0438 \u041b\u044e\u0431\u0438\u043c\u0446\u0438",
+        "username": "zelen.zhivot.pets",
+        "followers": "?",
+        "engagement": "?",
+        "niche": "Eco-living + pets \u2014 Bulgaria",
+        "country": "Bulgaria",
+        "bio": "Bulgarian content creator combining sustainable eco-living with pet ownership. Reviews natural, eco-friendly pet products and advocates for conscious, chemical-free pet rearing.",
+        "match_score": 10,
+        "match_reason": "This profile's conscious, eco-pet-rearing niche is the closest possible match to BIO PET's brand identity. The hashtag #consciouspetrearing is essentially this creator's entire identity \u2014 BIO PET's organic pharmacy products are a perfect affiliate product for this audience.",
+        "source": "known profile"
+      }
+    ],
+    "created": "2026-04-13T17:18:09.380607"
+  }
+]
